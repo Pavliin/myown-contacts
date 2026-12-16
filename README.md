@@ -1,0 +1,67 @@
+# Contacts (MyOwn)
+
+Synchronise les carnets d'adresses Nextcloud (CardDAV) avec le carnet d'adresses du téléphone.
+Ce n'est pas une appli de contacts de plus : les contacts arrivent dans l'appli Contacts du
+téléphone, sous un compte « MyOwn ». Ils servent donc aussi pour les appels, les SMS, les
+messageries et le courriel, et restent les mêmes que dans Nextcloud et Mailu.
+
+- **Dans les deux sens** : une modification faite sur le téléphone part tout de suite vers Nextcloud ;
+  une modification faite ailleurs (web, Mailu, autre téléphone) arrive à la synchro suivante (toutes
+  les 2 heures, ou avec « Synchroniser » dans l'appli).
+- **Rien n'est perdu** : la vCard d'origine est gardée et seuls les champs modifiés sur le téléphone
+  y sont remplacés. Les catégories, profils sociaux, libellés personnalisés et champs inconnus restent intacts.
+- **Conflits** : si un contact a changé sur le serveur pendant qu'on le modifiait sur le téléphone,
+  les champs du téléphone sont réappliqués sur la version du serveur, sans écraser le reste.
+- **Choix des carnets** : tous les carnets de l'utilisateur sont synchronisés par défaut, y compris les
+  carnets partagés. Les carnets générés par Nextcloud (« Comptes de l'instance », « Contactés récemment »)
+  sont proposés mais décochés. Un carnet en lecture seule ne peut pas être modifié depuis le téléphone :
+  une modification y est annulée par la version du serveur.
+- **Nouveaux contacts** : créés sur le téléphone avec le compte MyOwn, ils vont dans le carnet choisi
+  (« Contacts » par défaut). Nextcloud ne crée ce carnet qu'à la première visite du web : l'appli le crée s'il manque.
+- **Déconnexion** : le compte MyOwn est retiré, Android efface ses contacts du téléphone. Rien n'est supprimé sur Nextcloud.
+
+Champs synchronisés : nom (préfixe, prénom, deuxième prénom, nom, suffixe), surnom, société,
+service, poste, téléphones, courriels, adresses, sites web, note, anniversaire (avec ou sans
+année) et photo.
+
+## Fonctionnement
+
+Mécanisme standard d'Android (compte + adaptateur de synchro), comme DAVx⁵ :
+
+- `sync/Accounts.kt` : le compte « MyOwn » (sans secret ; le mot de passe d'appli reste chiffré
+  dans l'appli, par la clé du Keystore).
+- `sync/ContactsSyncer.kt` : envoi des fiches modifiées (`DIRTY`), puis `sync-collection` et
+  `addressbook-multiget` des cartes changées. Toutes les écritures sont conditionnelles (ETag).
+- `sync/LocalContacts.kt` : correspondance entre une vCard et les lignes du carnet Android.
+  Colonnes : `SOURCE_ID` = chemin de la carte, `SYNC1` = carnet, `SYNC2` = ETag, `SYNC3` = repère photo.
+- La lecture et l'écriture des vCard 3.0/4.0 sont dans la bibliothèque commune (`app.myown.core.vcard`).
+
+## Construire
+
+Ce dépôt se construit avec la bibliothèque commune clonée à côté :
+
+```text
+Workspace/
+├── myown-android-core/
+└── myown-contacts/
+```
+
+Pré-requis : JDK 17 et SDK Android (plateforme 35). Créer `local.properties` avec `sdk.dir=/chemin/vers/Android/Sdk`.
+
+```bash
+./gradlew :app:assembleRelease        # APK dans app/build/outputs/apk/release/
+adb install -r app/build/outputs/apk/release/app-release.apk
+```
+
+L'APK de release est pour l'instant signé avec la clé de débogage : il s'installe tel quel, mais
+une vraie clé de publication sera nécessaire avant toute diffusion.
+
+## Connexion
+
+Au premier lancement : adresse du Nextcloud, puis connexion dans le navigateur (SSO compris), puis
+autorisation d'accès aux contacts. L'appli ne lit que les contacts de son propre compte : ceux de
+Google ou de la carte SIM ne sont ni lus ni envoyés.
+
+## Licence
+
+AGPL-3.0.
