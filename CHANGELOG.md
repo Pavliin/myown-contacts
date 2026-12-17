@@ -5,6 +5,8 @@ La section « Non publié » sert de notes de version : `scripts/release.sh` la 
 
 ## [Non publié]
 
+## [0.1.0] - 2026-12-17
+
 Première version publique.
 
 - Synchronise les carnets d'adresses de Nextcloud ou de tout serveur CardDAV avec les contacts du téléphone.

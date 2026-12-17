@@ -1,0 +1,5 @@
+Première version publique.
+
+- Synchronise les carnets d'adresses de Nextcloud ou de tout serveur CardDAV avec les contacts du téléphone.
+- Dans les deux sens, sans rien perdre des champs que le téléphone ne connaît pas.
+- Choix des carnets, carnets partagés, création du carnet s'il manque.
