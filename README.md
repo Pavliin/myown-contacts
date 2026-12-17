@@ -1,28 +1,38 @@
 # Contacts (MyOwn)
 
-Synchronise les carnets d'adresses Nextcloud (CardDAV) avec le carnet d'adresses du téléphone.
+Synchronise les carnets d'adresses d'un serveur **CardDAV** (Nextcloud, Radicale, Baïkal, SOGo,
+Fastmail…) avec le carnet d'adresses du téléphone. Conçue d'abord pour Nextcloud, dans le cadre de
+[MyOwn](https://github.com/Pavliin/MyOwn).
 Ce n'est pas une appli de contacts de plus : les contacts arrivent dans l'appli Contacts du
 téléphone, sous un compte « MyOwn ». Ils servent donc aussi pour les appels, les SMS, les
-messageries et le courriel, et restent les mêmes que dans Nextcloud et Mailu.
+messageries et le courriel, et restent les mêmes que sur le serveur (web, webmail branché sur le même carnet…).
 
 - **Dans les deux sens** : une modification faite sur le téléphone part tout de suite vers Nextcloud ;
-  une modification faite ailleurs (web, Mailu, autre téléphone) arrive à la synchro suivante (toutes
+  une modification faite ailleurs (web, webmail, autre téléphone) arrive à la synchro suivante (toutes
   les 2 heures, ou avec « Synchroniser » dans l'appli).
 - **Rien n'est perdu** : la vCard d'origine est gardée et seuls les champs modifiés sur le téléphone
   y sont remplacés. Les catégories, profils sociaux, libellés personnalisés et champs inconnus restent intacts.
 - **Conflits** : si un contact a changé sur le serveur pendant qu'on le modifiait sur le téléphone,
   les champs du téléphone sont réappliqués sur la version du serveur, sans écraser le reste.
 - **Choix des carnets** : tous les carnets de l'utilisateur sont synchronisés par défaut, y compris les
-  carnets partagés. Les carnets générés par Nextcloud (« Comptes de l'instance », « Contactés récemment »)
+  carnets partagés. Avec Nextcloud, les carnets qu'il génère (« Comptes de l'instance », « Contactés récemment »)
   sont proposés mais décochés. Un carnet en lecture seule ne peut pas être modifié depuis le téléphone :
   une modification y est annulée par la version du serveur.
 - **Nouveaux contacts** : créés sur le téléphone avec le compte MyOwn, ils vont dans le carnet choisi
-  (« Contacts » par défaut). Nextcloud ne crée ce carnet qu'à la première visite du web : l'appli le crée s'il manque.
-- **Déconnexion** : le compte MyOwn est retiré, Android efface ses contacts du téléphone. Rien n'est supprimé sur Nextcloud.
+  (« Contacts » par défaut). S'il manque (Nextcloud ne le crée qu'à la première visite du web, Radicale n'en crée aucun), l'appli le crée.
+- **Déconnexion** : le compte MyOwn est retiré, Android efface ses contacts du téléphone. Rien n'est supprimé sur le serveur.
 
 Champs synchronisés : nom (préfixe, prénom, deuxième prénom, nom, suffixe), surnom, société,
 service, poste, téléphones, courriels, adresses, sites web, note, anniversaire (avec ou sans
 année) et photo.
+
+## Serveurs compatibles
+
+| Serveur | État |
+|---|---|
+| Nextcloud | Utilisée au quotidien (Nextcloud 35). Connexion dans le navigateur, carnets partagés. |
+| Radicale | Testée (3.9) : connexion, création du carnet, synchro dans les deux sens. |
+| Autre serveur CardDAV | Devrait fonctionner s'il suit les RFC (découverte RFC 6764, `sync-collection`, `addressbook-multiget`). Retours bienvenus dans les *issues*. |
 
 ## Fonctionnement
 
@@ -58,8 +68,12 @@ une vraie clé de publication sera nécessaire avant toute diffusion.
 
 ## Connexion
 
-Au premier lancement : adresse du Nextcloud, puis connexion dans le navigateur (SSO compris), puis
-autorisation d'accès aux contacts. L'appli ne lit que les contacts de son propre compte : ceux de
+Au premier lancement, saisir l'adresse du serveur, puis :
+
+- **Nextcloud** : « Se connecter » ouvre la connexion dans le navigateur (SSO compris). Nextcloud crée un mot de passe d'appli propre à l'appli, révocable dans Paramètres → Sécurité.
+- **Autre serveur CardDAV** : « Autre serveur, ou connexion par mot de passe », puis identifiant et mot de passe. L'adresse peut être celle du serveur ou son adresse CardDAV complète (découverte standard, `/.well-known/carddav`). Le mot de passe est gardé chiffré par le Keystore du téléphone.
+
+Il faut ensuite autoriser l'accès aux contacts. L'appli ne lit que les contacts de son propre compte : ceux de
 Google ou de la carte SIM ne sont ni lus ni envoyés.
 
 ## Licence

@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
                 val account by app.store.current.collectAsState()
                 val ok by permitted
                 when {
-                    account == null -> LoginScreen("Contacts", Icons.Outlined.Contacts, app.store, app.userAgent)
+                    account == null -> LoginScreen("Contacts", Icons.Outlined.Contacts, app.store, app.userAgent, otherServers = "CardDAV")
                     !ok -> PermissionScreen { ask.launch(arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS)) }
                     else -> {
                         LaunchedEffect(account) {

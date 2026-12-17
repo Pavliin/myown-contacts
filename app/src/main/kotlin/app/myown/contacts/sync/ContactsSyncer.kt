@@ -62,7 +62,7 @@ class ContactsSyncer(private val context: Context, private val local: LocalConta
     private var removed = 0
 
     suspend fun run() {
-        val dav = app.store.client() ?: throw IOException("Pas de compte Nextcloud")
+        val dav = app.store.client() ?: throw IOException("Pas de compte connecté")
         val card = CardDavClient(dav)
         local.ensureVisible()
 

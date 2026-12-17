@@ -189,9 +189,9 @@ fun MainScreen(app: ContactsApp, onSettings: () -> Unit) {
                 }
 
                 Text(
-                    "Vos contacts Nextcloud apparaissent dans l'appli Contacts du téléphone, sous le compte « MyOwn », " +
+                    "Les contacts de votre serveur apparaissent dans l'appli Contacts du téléphone, sous le compte « MyOwn », " +
                         "et donc aussi pour les appels, les SMS et vos messageries. Une modification faite d'un côté arrive de l'autre. " +
-                        "Pour créer un contact dans Nextcloud depuis le téléphone, choisissez le compte MyOwn à l'enregistrement.",
+                        "Pour créer un contact sur le serveur depuis le téléphone, choisissez le compte MyOwn à l'enregistrement.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(16.dp),
@@ -216,7 +216,7 @@ fun PermissionScreen(onAsk: () -> Unit) {
             Text("Accès aux contacts", style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Pour ranger vos contacts Nextcloud dans le carnet d'adresses du téléphone, l'appli a besoin d'y accéder. " +
+                "Pour ranger les contacts de votre serveur dans le carnet d'adresses du téléphone, l'appli a besoin d'y accéder. " +
                     "Elle ne touche qu'à ses propres contacts (compte « MyOwn ») : ceux de Google ou de la carte SIM ne sont ni lus ni envoyés.",
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
