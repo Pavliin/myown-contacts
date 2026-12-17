@@ -1,0 +1,23 @@
+Synchronise les carnets d'adresses de votre serveur, Nextcloud ou tout autre serveur CardDAV (Radicale, Baïkal, SOGo, Fastmail…), avec les contacts du téléphone. Pas de compte chez nous, pas de serveur intermédiaire, pas de publicité, pas de pistage.
+
+<b>Pas une appli de contacts de plus</b>
+Vos contacts arrivent dans l'appli Contacts du téléphone, sous un compte « MyOwn ». Ils servent donc aussi pour les appels, les SMS, les messageries et le courriel.
+
+<b>Dans les deux sens</b>
+• Une modification faite sur le téléphone part tout de suite vers le serveur.
+• Une modification faite ailleurs (web, webmail, autre téléphone) arrive à la synchro suivante, toutes les 2 heures, ou d'un geste dans l'appli.
+
+<b>Rien n'est perdu</b>
+• La fiche d'origine est gardée : seuls les champs modifiés sur le téléphone sont remplacés. Catégories, profils sociaux, libellés personnalisés et champs inconnus restent intacts.
+• Si un contact a changé sur le serveur pendant qu'on le modifiait sur le téléphone, les deux modifications sont réunies.
+
+<b>Vos carnets</b>
+• Tous vos carnets, y compris ceux partagés avec vous, sont synchronisés ; vous choisissez lesquels.
+• Les contacts créés sur le téléphone avec le compte MyOwn vont dans le carnet choisi.
+
+<b>Respect de vos données</b>
+L'appli ne lit que les contacts de son propre compte : ceux de Google ou de la carte SIM ne sont ni lus ni envoyés. Elle n'envoie rien ailleurs qu'à votre serveur.
+
+Avec Nextcloud, la connexion se fait dans le navigateur (SSO compris). Avec un autre serveur CardDAV : identifiant et mot de passe, gardés chiffrés sur le téléphone.
+
+Logiciel libre (AGPL-3.0), conçu dans le cadre de MyOwn, un cloud personnel auto-hébergé pour la famille et les amis. Code source : https://github.com/Pavliin/myown-contacts

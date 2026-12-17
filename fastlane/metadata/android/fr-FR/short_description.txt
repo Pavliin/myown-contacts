@@ -1,0 +1,1 @@
+Vos contacts synchronisés avec Nextcloud ou tout serveur CardDAV.

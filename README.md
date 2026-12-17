@@ -50,15 +50,16 @@ Mécanisme standard d'Android (compte + adaptateur de synchro), comme DAVx⁵ :
 
 ## Construire
 
-Ce dépôt se construit avec la bibliothèque commune clonée à côté :
+La bibliothèque commune est le sous-module `core/`, figé sur un commit :
 
-```text
-Workspace/
-├── myown-android-core/
-└── myown-contacts/
+```bash
+git clone --recurse-submodules https://github.com/Pavliin/myown-contacts.git
 ```
 
-Pré-requis : JDK 17 et SDK Android (plateforme 35). Créer `local.properties` avec `sdk.dir=/chemin/vers/Android/Sdk`.
+Pour travailler aussi sur la bibliothèque, la cloner à côté : `../myown-android-core` est alors
+utilisée à la place du sous-module.
+
+Pré-requis : JDK 17 et SDK Android (plateforme 36). Créer `local.properties` avec `sdk.dir=/chemin/vers/Android/Sdk`.
 
 ```bash
 ./gradlew :app:assembleRelease        # APK dans app/build/outputs/apk/release/
@@ -77,6 +78,16 @@ Au premier lancement, saisir l'adresse du serveur, puis :
 
 Il faut ensuite autoriser l'accès aux contacts. L'appli ne lit que les contacts de son propre compte : ceux de
 Google ou de la carte SIM ne sont ni lus ni envoyés.
+
+## Versions et installation
+
+- Notes de version : [CHANGELOG.md](CHANGELOG.md). APK signés dans les
+  [Releases](https://github.com/Pavliin/myown-contacts/releases).
+- Préparer une version : `scripts/release.sh X.Y.Z`, puis `git push origin master vX.Y.Z`.
+- Cloner avec la bibliothèque commune : `git clone --recurse-submodules` (sous-module `core/`, figé
+  sur un commit). Un clone voisin `../myown-android-core`, s'il existe, est utilisé à sa place.
+- [Politique de confidentialité](https://github.com/Pavliin/myown-android-core/blob/master/CONFIDENTIALITE.md) :
+  aucune donnée collectée.
 
 ## Licence
 
