@@ -1,5 +1,5 @@
-# Tests et build de l'appli, avec la bibliothèque commune (myown-android-core, branche master)
-# clonée à côté comme en local. L'APK de débogage est gardé 14 jours, pour essayer une branche.
+# Tests, Lint et build de l'appli, avec la bibliothèque commune du sous-module core/ (le commit
+# figé par l'appli). L'APK de débogage est gardé 14 jours, pour essayer une branche.
 name: CI
 
 on:
@@ -20,21 +20,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          path: myown-contacts
-      - uses: actions/checkout@v4
-        with:
-          repository: Pavliin/myown-android-core
-          path: myown-android-core
+          submodules: true
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
-      - name: Tests et build
-        working-directory: myown-contacts
-        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug
+      - name: Tests, Lint et build
+        run: ./gradlew :app:testDebugUnitTest :app:lintRelease :app:assembleDebug
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: myown-contacts-debug
-          path: myown-contacts/app/build/outputs/apk/debug/*.apk
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/reports/lint-results-release.html
           retention-days: 14

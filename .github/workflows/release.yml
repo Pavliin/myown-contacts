@@ -1,0 +1,67 @@
+# Sur une étiquette vX.Y.Z (créée par scripts/release.sh) : APK et AAB signés avec la clé de
+# publication, GitHub Release avec l'APK et son empreinte, notes tirées du CHANGELOG. L'AAB, pour
+# Google Play, reste un artefact du workflow (90 jours) à envoyer dans la Play Console.
+#
+# Secrets du dépôt (Settings → Secrets and variables → Actions) :
+#   MYOWN_KEYSTORE_BASE64    le fichier .jks encodé en base64
+#   MYOWN_KEYSTORE_PASSWORD  MYOWN_KEY_ALIAS  MYOWN_KEY_PASSWORD
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: L'étiquette correspond à versionName
+        run: |
+          name=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          [ "v$name" = "$VERSION" ] || { echo "versionName $name ne correspond pas à $VERSION"; exit 1; }
+      - name: Clé de publication
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MYOWN_KEYSTORE_BASE64 }}
+        run: |
+          [ -n "$KEYSTORE_BASE64" ] || { echo "Secret MYOWN_KEYSTORE_BASE64 absent : pas de release sans la clé de publication."; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "MYOWN_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build signé
+        env:
+          MYOWN_KEYSTORE_PASSWORD: ${{ secrets.MYOWN_KEYSTORE_PASSWORD }}
+          MYOWN_KEY_ALIAS: ${{ secrets.MYOWN_KEY_ALIAS }}
+          MYOWN_KEY_PASSWORD: ${{ secrets.MYOWN_KEY_PASSWORD }}
+        run: ./gradlew :app:testReleaseUnitTest :app:assembleRelease :app:bundleRelease
+      - name: Fichiers de la release
+        run: |
+          mkdir dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/myown-contacts-${VERSION#v}.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "dist/myown-contacts-${VERSION#v}.aab"
+          cd dist && sha256sum "myown-contacts-${VERSION#v}.apk" > "myown-contacts-${VERSION#v}.apk.sha256"
+          cd .. && awk -v v="${VERSION#v}" '$0 ~ "^## \\[" v "\\]" { on = 1; next } /^## \[/ { on = 0 } on' CHANGELOG.md > notes.md
+          cat notes.md
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$VERSION" --title "myown-contacts ${VERSION#v}" --notes-file notes.md dist/*.apk dist/*.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: myown-contacts-${{ github.ref_name }}-play
+          path: dist/*.aab
+          retention-days: 90
+      - name: Effacer la clé
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"

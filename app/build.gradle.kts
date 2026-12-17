@@ -6,21 +6,34 @@ plugins {
 
 android {
     namespace = "app.myown.contacts"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "app.myown.contacts"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+    }
+    signingConfigs {
+        // Clé de publication, fournie par l'environnement (workflow de release). Jamais dans le dépôt.
+        System.getenv("MYOWN_KEYSTORE")?.let { path ->
+            create("release") {
+                storeFile = file(path)
+                storePassword = System.getenv("MYOWN_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("MYOWN_KEY_ALIAS")
+                keyPassword = System.getenv("MYOWN_KEY_PASSWORD")
+            }
+        }
     }
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Signature de test en attendant une clé de publication (voir README).
-            signingConfig = signingConfigs.getByName("debug")
+            // Clé de publication si elle est fournie ; sinon clé de débogage, pour installer une
+            // build locale. -Pmyown.unsigned produit un APK non signé (F-Droid signe lui-même).
+            signingConfig = signingConfigs.findByName("release")
+                ?: signingConfigs.getByName("debug").takeUnless { project.hasProperty("myown.unsigned") }
         }
     }
     compileOptions {
