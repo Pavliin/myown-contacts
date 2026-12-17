@@ -1,5 +1,7 @@
 # Contacts (MyOwn)
 
+[![CI](https://github.com/Pavliin/myown-contacts/actions/workflows/ci.yml/badge.svg)](https://github.com/Pavliin/myown-contacts/actions/workflows/ci.yml)
+
 Synchronise les carnets d'adresses d'un serveur **CardDAV** (Nextcloud, Radicale, Baïkal, SOGo,
 Fastmail…) avec le carnet d'adresses du téléphone. Conçue d'abord pour Nextcloud, dans le cadre de
 [MyOwn](https://github.com/Pavliin/MyOwn).
