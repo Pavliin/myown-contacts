@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Contacts MyOwn</string>
+    <string name="no_account_signed_in">Pas de compte connecté</string>
+    <string name="contacts">Contacts</string>
+    <string name="access_denied_sign_in_again">Accès refusé : reconnectez-vous</string>
+    <string name="server_error_x">Erreur du serveur (%1$s)</string>
+    <string name="server_unreachable">Serveur injoignable</string>
+    <string name="error_x">Erreur : %1$s</string>
+    <string name="settings">Réglages</string>
+    <string name="synced">"Synchronisé "</string>
+    <string name="not_synced_yet">Pas encore synchronisé</string>
+    <string name="sync">Synchroniser</string>
+    <string name="open_my_contacts">Ouvrir mes contacts</string>
+    <string name="address_books">Carnets d\'adresses</string>
+    <string name="looking_for_your_address_books">Recherche de vos carnets…</string>
+    <string name="no_address_book_found_yet">Aucun carnet trouvé pour l\'instant.</string>
+    <string name="everyone_on_your_nextcloud">Toutes les personnes de votre Nextcloud</string>
+    <string name="added_automatically_by_nextcloud">Ajoutés automatiquement par Nextcloud</string>
+    <string name="shared_by_x">Partagé par %1$s</string>
+    <string name="read_only">lecture seule</string>
+    <string name="new_contacts">Nouveaux contacts</string>
+    <string name="saved_in_x">Enregistrés dans « %1$s »</string>
+    <string name="your_server_s_contacts_appear_in_the_pho">Les contacts de votre serveur apparaissent dans l\'appli Contacts du téléphone, sous le compte « MyOwn », et donc aussi pour les appels, les SMS et vos messageries. Une modification faite d\'un côté arrive de l\'autre. Pour créer un contact sur le serveur depuis le téléphone, choisissez le compte MyOwn à l\'enregistrement.</string>
+    <string name="access_to_contacts">Accès aux contacts</string>
+    <string name="to_put_your_server_s_contacts_in_the_pho">Pour ranger les contacts de votre serveur dans le carnet d\'adresses du téléphone, l\'appli a besoin d\'y accéder. Elle ne touche qu\'à ses propres contacts (compte « MyOwn ») : ceux de Google ou de la carte SIM ne sont ni lus ni envoyés.</string>
+    <string name="allow_access">Autoriser l\'accès</string>
+    <string name="just_now">à l\'instant</string>
+    <string name="x_min_ago">il y a %1$s min</string>
+    <string name="x_h_ago">il y a %1$s h</string>
+    <string name="yesterday_at_x">hier à %1$s</string>
+    <plurals name="x_received">
+        <item quantity="one">%1$s reçu</item>
+        <item quantity="many">%1$s reçus</item>
+        <item quantity="other">%1$s reçus</item>
+    </plurals>
+    <plurals name="x_sent">
+        <item quantity="one">%1$s envoyé</item>
+        <item quantity="many">%1$s envoyés</item>
+        <item quantity="other">%1$s envoyés</item>
+    </plurals>
+    <plurals name="x_removed">
+        <item quantity="one">%1$s retiré</item>
+        <item quantity="many">%1$s retirés</item>
+        <item quantity="other">%1$s retirés</item>
+    </plurals>
+    <plurals name="x_contact_on_the_phone">
+        <item quantity="one">%1$s contact sur le téléphone</item>
+        <item quantity="many">%1$s contacts sur le téléphone</item>
+        <item quantity="other">%1$s contacts sur le téléphone</item>
+    </plurals>
+    <string name="another_account">un autre compte</string>
+    <string name="on_x_at_y">le %1$s à %2$s</string>
+    <string name="fmt_day_month">d MMM</string>
+</resources>

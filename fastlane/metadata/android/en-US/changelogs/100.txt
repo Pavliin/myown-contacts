@@ -1,0 +1,5 @@
+First public release.
+
+- Syncs the address books of Nextcloud or any CardDAV server with the phone's contacts.
+- Both ways, without losing the fields the phone doesn't know.
+- Choice of address books, shared address books, creates the address book if missing.

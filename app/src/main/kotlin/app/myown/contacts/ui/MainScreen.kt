@@ -1,5 +1,10 @@
 package app.myown.contacts.ui
 
+import app.myown.core.android.util.Tr
+import app.myown.core.android.util.Dates
+import app.myown.core.android.util.tr
+import app.myown.core.android.util.trn
+import app.myown.contacts.R
 import android.content.ActivityNotFoundException
 import android.content.ContentResolver
 import android.content.Intent
@@ -87,8 +92,8 @@ fun MainScreen(app: ContactsApp, onSettings: () -> Unit) {
 
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text("Contacts") },
-            actions = { IconButton(onClick = onSettings) { Icon(Icons.Outlined.Settings, "Réglages") } },
+            title = { Text(tr(R.string.contacts)) },
+            actions = { IconButton(onClick = onSettings) { Icon(Icons.Outlined.Settings, tr(R.string.settings)) } },
         )
     }) { pad ->
         Column(
@@ -115,13 +120,13 @@ fun MainScreen(app: ContactsApp, onSettings: () -> Unit) {
                                     when {
                                         busy -> "Synchronisation…"
                                         status.error != null -> status.error!!
-                                        status.lastSuccess != null -> "Synchronisé " + since(status.lastSuccess!!, now)
-                                        else -> "Pas encore synchronisé"
+                                        status.lastSuccess != null -> tr(R.string.synced) + since(status.lastSuccess!!, now)
+                                        else -> tr(R.string.not_synced_yet)
                                     },
                                     style = MaterialTheme.typography.titleMedium,
                                 )
                                 val detail = listOfNotNull(
-                                    status.contacts?.let { "$it contact${if (it > 1) "s" else ""} sur le téléphone" },
+                                    status.contacts?.let { trn(R.plurals.x_contact_on_the_phone, it, it) },
                                     status.lastChanges,
                                 ).joinToString(" · ")
                                 if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -129,20 +134,20 @@ fun MainScreen(app: ContactsApp, onSettings: () -> Unit) {
                         }
                         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 12.dp))
                         Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilledTonalButton(onClick = { Accounts.requestSync(app) }, enabled = !busy) { Text("Synchroniser") }
+                            FilledTonalButton(onClick = { Accounts.requestSync(app) }, enabled = !busy) { Text(tr(R.string.sync)) }
                             Button(onClick = {
                                 try {
                                     context.startActivity(Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI))
                                 } catch (_: ActivityNotFoundException) {}
-                            }) { Text("Ouvrir mes contacts") }
+                            }) { Text(tr(R.string.open_my_contacts)) }
                         }
                     }
                 }
 
-                SectionHeader("Carnets d'adresses")
+                SectionHeader(tr(R.string.address_books))
                 if (books.isEmpty()) {
                     Text(
-                        if (busy) "Recherche de vos carnets…" else "Aucun carnet trouvé pour l'instant.",
+                        if (busy) tr(R.string.looking_for_your_address_books) else tr(R.string.no_address_book_found_yet),
                         Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -155,10 +160,10 @@ fun MainScreen(app: ContactsApp, onSettings: () -> Unit) {
                         headlineContent = { Text(b.label) },
                         supportingContent = {
                             val parts = listOfNotNull(
-                                if (b.url.contains("z-server-generated--system")) "Toutes les personnes de votre Nextcloud" else null,
-                                if (b.url.contains("contactsinteraction")) "Ajoutés automatiquement par Nextcloud" else null,
-                                if (b.isShared && !b.isSystem) "Partagé par ${b.ownerDisplayName ?: "un autre compte"}" else null,
-                                if (!b.writable) "lecture seule" else null,
+                                if (b.url.contains("z-server-generated--system")) tr(R.string.everyone_on_your_nextcloud) else null,
+                                if (b.url.contains("contactsinteraction")) tr(R.string.added_automatically_by_nextcloud) else null,
+                                if (b.isShared && !b.isSystem) tr(R.string.shared_by_x, b.ownerDisplayName ?: tr(R.string.another_account)) else null,
+                                if (!b.writable) tr(R.string.read_only) else null,
                             )
                             if (parts.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (!b.writable) { Icon(Icons.Outlined.Lock, null, Modifier.size(14.dp)); Spacer(Modifier.size(4.dp)) }
@@ -178,8 +183,8 @@ fun MainScreen(app: ContactsApp, onSettings: () -> Unit) {
                     Box {
                         ListItem(
                             leadingContent = { Icon(Icons.Outlined.PersonAdd, null) },
-                            headlineContent = { Text("Nouveaux contacts") },
-                            supportingContent = { Text("Enregistrés dans « ${writable.firstOrNull { it.url == current }?.label ?: "—"} »") },
+                            headlineContent = { Text(tr(R.string.new_contacts)) },
+                            supportingContent = { Text(tr(R.string.saved_in_x, writable.firstOrNull { it.url == current }?.label ?: "—")) },
                             modifier = Modifier.clickable { menu = true },
                         )
                         DropdownMenu(menu, { menu = false }) {
@@ -189,9 +194,7 @@ fun MainScreen(app: ContactsApp, onSettings: () -> Unit) {
                 }
 
                 Text(
-                    "Les contacts de votre serveur apparaissent dans l'appli Contacts du téléphone, sous le compte « MyOwn », " +
-                        "et donc aussi pour les appels, les SMS et vos messageries. Une modification faite d'un côté arrive de l'autre. " +
-                        "Pour créer un contact sur le serveur depuis le téléphone, choisissez le compte MyOwn à l'enregistrement.",
+                    tr(R.string.your_server_s_contacts_appear_in_the_pho),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(16.dp),
@@ -213,16 +216,15 @@ fun PermissionScreen(onAsk: () -> Unit) {
         ) {
             Icon(Icons.Outlined.Contacts, null, Modifier.size(56.dp), tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(16.dp))
-            Text("Accès aux contacts", style = MaterialTheme.typography.headlineSmall)
+            Text(tr(R.string.access_to_contacts), style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Pour ranger les contacts de votre serveur dans le carnet d'adresses du téléphone, l'appli a besoin d'y accéder. " +
-                    "Elle ne touche qu'à ses propres contacts (compte « MyOwn ») : ceux de Google ou de la carte SIM ne sont ni lus ni envoyés.",
+                tr(R.string.to_put_your_server_s_contacts_in_the_pho),
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(24.dp))
-            Button(onClick = onAsk) { Text("Autoriser l'accès") }
+            Button(onClick = onAsk) { Text(tr(R.string.allow_access)) }
         }
     }
 }
@@ -232,12 +234,12 @@ private fun since(t: Long, now: Long): String {
     val min = (now - t) / 60_000
     val at = java.time.Instant.ofEpochMilli(t).atZone(java.time.ZoneId.systemDefault())
     val today = java.time.LocalDate.now()
-    val hm = at.toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+    val hm = Dates.time(at.toLocalTime())
     return when {
-        min < 1 -> "à l'instant"
-        min < 60 -> "il y a $min min"
-        at.toLocalDate() == today -> "il y a ${min / 60} h"
-        at.toLocalDate() == today.minusDays(1) -> "hier à $hm"
-        else -> "le " + at.format(java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.FRENCH)) + " à $hm"
+        min < 1 -> tr(R.string.just_now)
+        min < 60 -> tr(R.string.x_min_ago, min)
+        at.toLocalDate() == today -> tr(R.string.x_h_ago, min / 60)
+        at.toLocalDate() == today.minusDays(1) -> tr(R.string.yesterday_at_x, hm)
+        else -> tr(R.string.on_x_at_y, at.format(java.time.format.DateTimeFormatter.ofPattern(tr(R.string.fmt_day_month), Tr.locale)), hm)
     }
 }

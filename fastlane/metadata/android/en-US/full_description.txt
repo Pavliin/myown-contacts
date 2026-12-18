@@ -1,0 +1,25 @@
+Syncs the address books of your server, Nextcloud or any other CardDAV server (Radicale, Baïkal, SOGo, Fastmail…), with the phone's contacts. No account with us, no middleman server, no ads, no tracking.
+
+<b>Not one more contacts app</b>
+Your contacts arrive in the phone's Contacts app, under a "MyOwn" account. So they also work for calls, texts, messaging apps and email.
+
+<b>Both ways</b>
+• A change made on the phone goes to the server right away.
+• A change made elsewhere (web, webmail, another phone) arrives at the next sync, every 2 hours, or with one tap in the app.
+
+<b>Nothing gets lost</b>
+• The original card is kept: only the fields changed on the phone are replaced. Categories, social profiles, custom labels and unknown fields stay intact.
+• If a contact changed on the server while you were editing it on the phone, both changes are combined.
+
+<b>Your address books</b>
+• All your address books, including those shared with you, are synced; you choose which ones.
+• Contacts created on the phone with the MyOwn account go to the address book you choose.
+
+<b>Respect for your data</b>
+The app only reads the contacts of its own account: those from Google or the SIM card are neither read nor sent. It sends nothing anywhere but to your server.
+
+With Nextcloud, you sign in through the browser (SSO included). With another CardDAV server: username and password, stored encrypted on the phone.
+
+The interface is in English, or in French when the phone is set to French.
+
+Free software (AGPL-3.0), built as part of MyOwn, a self-hosted personal cloud for family and friends. Source code: https://github.com/Pavliin/myown-contacts

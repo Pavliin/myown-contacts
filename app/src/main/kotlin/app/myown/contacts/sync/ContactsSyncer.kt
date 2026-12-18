@@ -1,5 +1,8 @@
 package app.myown.contacts.sync
 
+import app.myown.core.android.util.tr
+import app.myown.core.android.util.trn
+import app.myown.contacts.R
 import android.accounts.Account
 import android.content.AbstractThreadedSyncAdapter
 import android.content.ContentProviderClient
@@ -62,14 +65,14 @@ class ContactsSyncer(private val context: Context, private val local: LocalConta
     private var removed = 0
 
     suspend fun run() {
-        val dav = app.store.client() ?: throw IOException("Pas de compte connecté")
+        val dav = app.store.client() ?: throw IOException(tr(R.string.no_account_signed_in))
         val card = CardDavClient(dav)
         local.ensureVisible()
 
         var books = card.listAddressBooks()
         if (books.none { it.writable && !it.isSystem }) {
             // Compte jamais ouvert sur le web : Nextcloud n'a pas encore créé « Contacts ».
-            card.createAddressBook("contacts", "Contacts")
+            card.createAddressBook("contacts", tr(R.string.contacts))
             books = card.listAddressBooks()
         }
         app.prefs.setBooks(books)
@@ -94,9 +97,9 @@ class ContactsSyncer(private val context: Context, private val local: LocalConta
         app.status.value = SyncStatus(
             lastSuccess = System.currentTimeMillis(), contacts = total,
             lastChanges = listOfNotNull(
-                downloaded.takeIf { it > 0 }?.let { "$it reçu${if (it > 1) "s" else ""}" },
-                uploaded.takeIf { it > 0 }?.let { "$it envoyé${if (it > 1) "s" else ""}" },
-                removed.takeIf { it > 0 }?.let { "$it retiré${if (it > 1) "s" else ""}" },
+                downloaded.takeIf { it > 0 }?.let { trn(R.plurals.x_received, it, it) },
+                uploaded.takeIf { it > 0 }?.let { trn(R.plurals.x_sent, it, it) },
+                removed.takeIf { it > 0 }?.let { trn(R.plurals.x_removed, it, it) },
             ).joinToString(", ").ifEmpty { null },
         ).also(app.prefs::saveStatus)
     }
@@ -215,15 +218,15 @@ class ContactsSyncService : Service() {
             } catch (e: DavException) {
                 Log.w(ContactsSyncer.TAG, "synchro", e)
                 if (e.code == 401) syncResult.stats.numAuthExceptions++ else syncResult.stats.numIoExceptions++
-                fail(app, if (e.code == 401) "Accès refusé : reconnectez-vous" else "Erreur du serveur (${e.code})")
+                fail(app, if (e.code == 401) tr(R.string.access_denied_sign_in_again) else tr(R.string.server_error_x, e.code))
             } catch (e: IOException) {
                 Log.w(ContactsSyncer.TAG, "synchro", e)
                 syncResult.stats.numIoExceptions++
-                fail(app, "Serveur injoignable")
+                fail(app, tr(R.string.server_unreachable))
             } catch (e: Exception) {
                 Log.e(ContactsSyncer.TAG, "synchro", e)
                 syncResult.databaseError = true
-                fail(app, "Erreur : ${e.message ?: e.javaClass.simpleName}")
+                fail(app, tr(R.string.error_x, e.message ?: e.javaClass.simpleName))
             }
         }
     }

@@ -4,8 +4,9 @@
 # - fige le sous-module core/ sur le commit du clone voisin ../myown-android-core (qui doit être
 #   poussé), pour que la release se reconstruise à l'identique (CI, F-Droid) ;
 # - met à jour versionName et versionCode (MAJEUR*10000 + MINEUR*100 + CORRECTIF) ;
-# - renomme la section « Non publié » du CHANGELOG et en tire les notes des stores
-#   (fastlane/metadata/android/fr-FR/changelogs/<versionCode>.txt, 500 caractères au plus) ;
+# - renomme la section « Non publié » du CHANGELOG et en tire les notes des stores, en français
+#   puis, après une ligne « <!-- en --> », en anglais
+#   (fastlane/metadata/android/{fr-FR,en-US}/changelogs/<versionCode>.txt, 500 caractères au plus) ;
 # - crée le commit « chore(release): X.Y.Z » et l'étiquette vX.Y.Z.
 #
 # Rien n'est poussé : relire, puis `git push origin master vX.Y.Z`. L'étiquette déclenche le
@@ -54,13 +55,20 @@ if [ -z "$(echo "$notes" | tr -d '[:space:]')" ]; then
     echo "La section « Non publié » du CHANGELOG est vide." >&2
     exit 1
 fi
-mkdir -p fastlane/metadata/android/fr-FR/changelogs
-printf '%s\n' "$notes" | sed -e 's/^### //' | head -c 500 > "fastlane/metadata/android/fr-FR/changelogs/$code.txt"
+if ! printf '%s\n' "$notes" | grep -q '^<!-- en -->$'; then
+    echo "La section « Non publié » n'a pas de notes en anglais (après une ligne « <!-- en --> »)." >&2
+    exit 1
+fi
+# Titres ### aplatis, lignes vides en tête et en fin retirées.
+store_notes() { sed -e 's/^### //' -e '/./,$!d' | awk 'NF { for (; n > 0; n--) print ""; print; next } { n++ }' | head -c 500; }
+for lang in fr-FR en-US; do mkdir -p "fastlane/metadata/android/$lang/changelogs"; done
+printf '%s\n' "$notes" | sed -n '/^<!-- en -->$/q;p' | store_notes > "fastlane/metadata/android/fr-FR/changelogs/$code.txt"
+printf '%s\n' "$notes" | sed -n '/^<!-- en -->$/,$p' | sed 1d | store_notes > "fastlane/metadata/android/en-US/changelogs/$code.txt"
 
 today=$(date +%Y-%m-%d)
 sed -i "s/^## \[Non publié\]/## [Non publié]\n\n## [$v] - $today/" CHANGELOG.md
 
-git add app/build.gradle.kts CHANGELOG.md "fastlane/metadata/android/fr-FR/changelogs/$code.txt"
+git add app/build.gradle.kts CHANGELOG.md "fastlane/metadata/android/fr-FR/changelogs/$code.txt" "fastlane/metadata/android/en-US/changelogs/$code.txt"
 git commit -q -m "chore(release): $v"
 git tag -a "v$v" -m "v$v"
 echo "Release v$v prête (versionCode $code). Relire, puis : git push origin master v$v"

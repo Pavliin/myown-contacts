@@ -1,5 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Contacts MyOwn</string>
-    <string name="account_label">MyOwn</string>
+    <string name="app_name">MyOwn Contacts</string>
+    <string name="account_label" translatable="false">MyOwn</string>
+    <string name="no_account_signed_in">No account signed in</string>
+    <string name="contacts">Contacts</string>
+    <string name="access_denied_sign_in_again">Access denied: sign in again</string>
+    <string name="server_error_x">Server error (%1$s)</string>
+    <string name="server_unreachable">Server unreachable</string>
+    <string name="error_x">Error: %1$s</string>
+    <string name="settings">Settings</string>
+    <string name="synced">"Synced "</string>
+    <string name="not_synced_yet">Not synced yet</string>
+    <string name="sync">Sync</string>
+    <string name="open_my_contacts">Open my contacts</string>
+    <string name="address_books">Address books</string>
+    <string name="looking_for_your_address_books">Looking for your address books…</string>
+    <string name="no_address_book_found_yet">No address book found yet.</string>
+    <string name="everyone_on_your_nextcloud">Everyone on your Nextcloud</string>
+    <string name="added_automatically_by_nextcloud">Added automatically by Nextcloud</string>
+    <string name="shared_by_x">Shared by %1$s</string>
+    <string name="read_only">read-only</string>
+    <string name="new_contacts">New contacts</string>
+    <string name="saved_in_x">Saved in “%1$s”</string>
+    <string name="your_server_s_contacts_appear_in_the_pho">Your server\'s contacts appear in the phone\'s Contacts app, under the “MyOwn” account, so also for calls, texts and messaging apps. A change made on one side reaches the other. To create a contact on the server from the phone, choose the MyOwn account when saving.</string>
+    <string name="access_to_contacts">Access to contacts</string>
+    <string name="to_put_your_server_s_contacts_in_the_pho">To put your server\'s contacts in the phone\'s address book, the app needs access to it. It only touches its own contacts (“MyOwn” account): those from Google or the SIM card are neither read nor sent.</string>
+    <string name="allow_access">Allow access</string>
+    <string name="just_now">just now</string>
+    <string name="x_min_ago">%1$s min ago</string>
+    <string name="x_h_ago">%1$s h ago</string>
+    <string name="yesterday_at_x">yesterday at %1$s</string>
+    <plurals name="x_received">
+        <item quantity="one">%1$s received</item>
+        <item quantity="other">%1$s received</item>
+    </plurals>
+    <plurals name="x_sent">
+        <item quantity="one">%1$s sent</item>
+        <item quantity="other">%1$s sent</item>
+    </plurals>
+    <plurals name="x_removed">
+        <item quantity="one">%1$s removed</item>
+        <item quantity="other">%1$s removed</item>
+    </plurals>
+    <plurals name="x_contact_on_the_phone">
+        <item quantity="one">%1$s contact on the phone</item>
+        <item quantity="other">%1$s contacts on the phone</item>
+    </plurals>
+    <string name="another_account">another account</string>
+    <string name="on_x_at_y">on %1$s at %2$s</string>
+    <string name="fmt_day_month">MMM d</string>
 </resources>

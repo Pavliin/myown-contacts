@@ -1,9 +1,15 @@
 # Journal des versions
 
 Toutes les évolutions notables de l'appli. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [SemVer](https://semver.org/lang/fr/).
-La section « Non publié » sert de notes de version : `scripts/release.sh` la reprend pour les stores (500 caractères au plus).
+La section « Non publié » sert de notes de version : `scripts/release.sh` la reprend pour les stores (500 caractères au plus), en français puis, après une ligne `<!-- en -->`, en anglais.
 
 ## [Non publié]
+
+- Interface en anglais : elle s'affiche en anglais quand le téléphone n'est pas réglé en français.
+
+<!-- en -->
+
+- English interface: shown in English when the phone is not set to French.
 
 ## [0.1.0] - 2026-12-17
 

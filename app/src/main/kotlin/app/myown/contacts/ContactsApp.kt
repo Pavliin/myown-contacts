@@ -1,5 +1,6 @@
 package app.myown.contacts
 
+import app.myown.core.android.util.Tr
 import android.app.Application
 import android.content.Context
 import app.myown.contacts.sync.SyncStatus
@@ -11,6 +12,11 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 class ContactsApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        Tr.init(this)
+    }
+
     val userAgent by lazy { "MyOwn Contacts/${BuildConfig.VERSION_NAME} (Android)" }
     val store by lazy { AccountStore(this, userAgent) }
     val uiPrefs by lazy { UiPrefs(this) }

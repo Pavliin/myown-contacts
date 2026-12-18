@@ -1,5 +1,7 @@
 package app.myown.contacts.ui
 
+import app.myown.core.android.util.tr
+import app.myown.contacts.R
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -43,7 +45,7 @@ class MainActivity : ComponentActivity() {
                 val account by app.store.current.collectAsState()
                 val ok by permitted
                 when {
-                    account == null -> LoginScreen("Contacts", Icons.Outlined.Contacts, app.store, app.userAgent, otherServers = "CardDAV")
+                    account == null -> LoginScreen(tr(R.string.contacts), Icons.Outlined.Contacts, app.store, app.userAgent, otherServers = "CardDAV")
                     !ok -> PermissionScreen { ask.launch(arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS)) }
                     else -> {
                         LaunchedEffect(account) {
