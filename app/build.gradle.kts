@@ -11,8 +11,8 @@ android {
         applicationId = "app.myown.contacts"
         minSdk = 26
         targetSdk = 36
-        versionCode = 100
-        versionName = "0.1.0"
+        versionCode = 200
+        versionName = "0.2.0"
     }
     signingConfigs {
         // Clé de publication, fournie par l'environnement (workflow de release). Jamais dans le dépôt.

@@ -5,6 +5,8 @@ La section « Non publié » sert de notes de version : `scripts/release.sh` la 
 
 ## [Non publié]
 
+## [0.2.0] - 2026-12-18
+
 - Interface en anglais : elle s'affiche en anglais quand le téléphone n'est pas réglé en français.
 
 <!-- en -->
