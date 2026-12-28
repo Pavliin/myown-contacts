@@ -66,8 +66,9 @@ Pré-requis : JDK 17 et SDK Android (plateforme 36). Créer `local.properties` a
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-L'APK de release est pour l'instant signé avec la clé de débogage : il s'installe tel quel, mais
-une vraie clé de publication sera nécessaire avant toute diffusion.
+Construit localement sans clé de publication, l'APK est signé avec la clé de débogage : il s'installe
+tel quel. Les APK des [Releases](https://github.com/Pavliin/myown-contacts/releases) sont signés avec
+la clé de publication.
 
 ## Connexion
 
