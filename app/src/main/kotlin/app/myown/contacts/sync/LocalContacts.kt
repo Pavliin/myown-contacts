@@ -25,19 +25,6 @@ import app.myown.core.vcard.Contact
 import app.myown.core.vcard.Name
 import app.myown.core.vcard.Typed
 
-/** Une fiche du compte sur le téléphone (« raw contact »), avec nos colonnes de synchro. */
-data class LocalRaw(
-    val id: Long,
-    /** Chemin de la carte sur le serveur (`…/contacts/<uid>.vcf`), null si créée sur le téléphone. */
-    val href: String?,
-    val book: String?,
-    val etag: String?,
-    /** Photo telle qu'on l'a écrite (identifiant du fichier photo d'Android) : sert à voir si elle a changé. */
-    val photoMark: String?,
-    val dirty: Boolean,
-    val deleted: Boolean,
-)
-
 /**
  * Accès au carnet d'adresses du téléphone pour le compte MyOwn. Toutes les écritures se font
  * « en tant qu'adaptateur de synchro » : elles ne marquent pas la fiche comme modifiée (DIRTY),
@@ -45,7 +32,7 @@ data class LocalRaw(
  *
  * Colonnes : SOURCE_ID = chemin de la carte, SYNC1 = carnet, SYNC2 = ETag, SYNC3 = repère photo.
  */
-class LocalContacts(private val provider: ContentProviderClient, private val account: Account, private val res: Resources) {
+class LocalContacts(private val provider: ContentProviderClient, private val account: Account, private val res: Resources) : PhoneBook {
 
     private fun Uri.asSyncAdapter(): Uri = buildUpon()
         .appendQueryParameter(ContactsContract.CALLER_IS_SYNCADAPTER, "true")
@@ -57,7 +44,7 @@ class LocalContacts(private val provider: ContentProviderClient, private val acc
     private val dataUri = Data.CONTENT_URI.asSyncAdapter()
 
     /** Contacts du compte sans groupe visibles dans les applis Contacts (sinon certaines les cachent). */
-    fun ensureVisible() {
+    override fun ensureVisible() {
         val uri = ContactsContract.Settings.CONTENT_URI.asSyncAdapter()
         provider.insert(uri, ContentValues().apply {
             put(ContactsContract.Settings.ACCOUNT_NAME, account.name)
@@ -67,11 +54,11 @@ class LocalContacts(private val provider: ContentProviderClient, private val acc
         })
     }
 
-    fun all(): List<LocalRaw> = query(null, null)
+    override fun all(): List<LocalRaw> = query(null, null)
 
-    fun dirty(): List<LocalRaw> = query("${RawContacts.DIRTY}=1", null)
+    override fun dirty(): List<LocalRaw> = query("${RawContacts.DIRTY}=1", null)
 
-    fun byHref(href: String): LocalRaw? = query("${RawContacts.SOURCE_ID}=?", arrayOf(href)).firstOrNull()
+    override fun byHref(href: String): LocalRaw? = query("${RawContacts.SOURCE_ID}=?", arrayOf(href)).firstOrNull()
 
     private fun query(where: String?, args: Array<String>?): List<LocalRaw> {
         val cols = arrayOf(RawContacts._ID, RawContacts.SOURCE_ID, RawContacts.SYNC1, RawContacts.SYNC2, RawContacts.SYNC3, RawContacts.DIRTY, RawContacts.DELETED)
@@ -88,12 +75,12 @@ class LocalContacts(private val provider: ContentProviderClient, private val acc
     }
 
     /** Supprime vraiment une fiche du téléphone (sans la marquer à envoyer au serveur). */
-    fun delete(id: Long) {
+    override fun delete(id: Long) {
         provider.delete(ContentUris.withAppendedId(rawUri, id), null, null)
     }
 
     /** Marque une fiche comme synchronisée : chemin, carnet, ETag, repère photo. */
-    fun markClean(id: Long, href: String, book: String, etag: String?) {
+    override fun markClean(id: Long, href: String, book: String, etag: String?) {
         provider.update(ContentUris.withAppendedId(rawUri, id), ContentValues().apply {
             put(RawContacts.SOURCE_ID, href)
             put(RawContacts.SYNC1, book)
@@ -104,7 +91,7 @@ class LocalContacts(private val provider: ContentProviderClient, private val acc
     }
 
     /** Crée ou remplace la fiche d'une carte du serveur. */
-    fun upsert(existing: LocalRaw?, href: String, book: String, etag: String?, c: Contact) {
+    override fun upsert(existing: LocalRaw?, href: String, book: String, etag: String?, c: Contact) {
         val ops = ArrayList<ContentProviderOperation>()
         val rawRef: Long?
         if (existing == null) {
@@ -151,7 +138,7 @@ class LocalContacts(private val provider: ContentProviderClient, private val acc
         c.websites.forEach { row(Website.CONTENT_ITEM_TYPE, Website.URL to it, Website.TYPE to Website.TYPE_HOMEPAGE) }
         c.note?.let { row(Note.CONTENT_ITEM_TYPE, Note.NOTE to it) }
         c.birthday?.let { row(Event.CONTENT_ITEM_TYPE, Event.START_DATE to it, Event.TYPE to Event.TYPE_BIRTHDAY) }
-        c.photo?.let { row(Photo.CONTENT_ITEM_TYPE, Photo.PHOTO to it) }
+        c.photo?.let(PhonePhoto::forPhone)?.let { row(Photo.CONTENT_ITEM_TYPE, Photo.PHOTO to it) }
 
         val results = provider.applyBatch(ops)
         val id = rawRef ?: ContentUris.parseId(results[0].uri!!)
@@ -160,7 +147,7 @@ class LocalContacts(private val provider: ContentProviderClient, private val acc
     }
 
     /** Relit une fiche du téléphone. [photo] = image complète si elle a changé depuis notre dernière écriture. */
-    fun read(raw: LocalRaw, uid: String, unchangedPhoto: ByteArray?): Contact {
+    override fun read(raw: LocalRaw, uid: String, unchangedPhoto: ByteArray?): Contact {
         var name = Name(); var display: String? = null; var nickname: String? = null
         var org: String? = null; var dept: String? = null; var title: String? = null
         var note: String? = null; var birthday: String? = null

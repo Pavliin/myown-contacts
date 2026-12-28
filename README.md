@@ -16,10 +16,18 @@ messageries et le courriel, et restent les mêmes que sur le serveur (web, webma
   y sont remplacés. Les catégories, profils sociaux, libellés personnalisés et champs inconnus restent intacts.
 - **Conflits** : si un contact a changé sur le serveur pendant qu'on le modifiait sur le téléphone,
   les champs du téléphone sont réappliqués sur la version du serveur, sans écraser le reste.
+- **Une erreur n'arrête pas tout** : un contact refusé par le serveur ou par le téléphone est réessayé à chaque
+  synchro, et l'appli le montre avec la raison. Seuls un accès refusé, une coupure ou une maintenance arrêtent la synchro.
 - **Choix des carnets** : tous les carnets de l'utilisateur sont synchronisés par défaut, y compris les
   carnets partagés. Avec Nextcloud, les carnets qu'il génère (« Comptes de l'instance », « Contactés récemment »)
   sont proposés mais décochés. Un carnet en lecture seule ne peut pas être modifié depuis le téléphone :
   une modification y est annulée par la version du serveur.
+- **Carnet décoché** : ses modifications en attente sont envoyées, puis ses contacts quittent le téléphone. Si un
+  envoi échoue, le contact reste jusqu'au prochain essai. **Carnet disparu du serveur** (supprimé, ou partage retiré) :
+  ses contacts quittent le téléphone, sauf ceux modifiés et pas encore envoyés, qui rejoignent le carnet des nouveaux contacts.
+- **Accès révoqué** : une notification prévient, et « Se reconnecter » garde les contacts et leurs modifications en attente.
+- **Photos** : au-delà de 400 Ko, le téléphone reçoit une copie réduite. L'original reste sur le serveur tant que la
+  photo n'est pas changée sur le téléphone.
 - **Nouveaux contacts** : créés sur le téléphone avec le compte MyOwn, ils vont dans le carnet choisi
   (« Contacts » par défaut). S'il manque (Nextcloud ne le crée qu'à la première visite du web, Radicale n'en crée aucun), l'appli le crée.
 - **Déconnexion** : le compte MyOwn est retiré, Android efface ses contacts du téléphone. Rien n'est supprimé sur le serveur.

@@ -3,6 +3,7 @@ package app.myown.contacts
 import app.myown.core.android.util.Tr
 import android.app.Application
 import android.content.Context
+import app.myown.contacts.sync.SyncFailure
 import app.myown.contacts.sync.SyncFrequency
 import app.myown.contacts.sync.SyncStatus
 import app.myown.core.android.auth.AccountStore
@@ -24,6 +25,8 @@ class ContactsApp : Application() {
     val prefs by lazy { SyncPrefs(this) }
     /** État de la dernière synchro, partagé entre l'adaptateur de synchro et l'écran. */
     val status by lazy { MutableStateFlow(prefs.loadStatus()) }
+    /** Appli affichée : l'erreur se voit à l'écran, pas besoin de notification. */
+    @Volatile var visible = false
 }
 
 /**
@@ -73,10 +76,23 @@ class SyncPrefs(context: Context) {
     fun token(url: String): String? = p.getString("token:$url", null)
     fun setToken(url: String, token: String?) { p.edit().putString("token:$url", token).apply() }
 
+    /**
+     * Cartes reçues mais pas enregistrées, par carnet. Le jeton de synchro avance quand même : le serveur
+     * ne les signalera plus, c'est à nous de les redemander.
+     */
+    fun retry(url: String): Set<String> = p.getStringSet("retry:$url", null)?.toSet().orEmpty()
+    fun setRetry(url: String, hrefs: Set<String>) { p.edit().putStringSet("retry:$url", hrefs).apply() }
+
+    /** Autorisation des notifications demandée une seule fois. */
+    var askedNotifications: Boolean
+        get() = p.getBoolean("askedNotifications", false)
+        set(v) { p.edit().putBoolean("askedNotifications", v).apply() }
+
     /** Dernier état connu, gardé d'un lancement à l'autre (la synchro tourne souvent appli fermée). */
     fun saveStatus(s: SyncStatus) {
         p.edit().putLong("lastSuccess", s.lastSuccess ?: 0).putInt("contacts", s.contacts ?: -1)
-            .putString("lastChanges", s.lastChanges).putString("error", s.error).apply()
+            .putString("lastChanges", s.lastChanges).putString("error", s.error)
+            .putBoolean("signIn", s.signInNeeded).putString("failures", SyncFailure.toJson(s.failures)).apply()
     }
 
     fun loadStatus() = SyncStatus(
@@ -84,6 +100,8 @@ class SyncPrefs(context: Context) {
         contacts = p.getInt("contacts", -1).takeIf { it >= 0 },
         lastChanges = p.getString("lastChanges", null),
         error = p.getString("error", null),
+        signInNeeded = p.getBoolean("signIn", false),
+        failures = SyncFailure.fromJson(p.getString("failures", null)),
     )
 
     fun clear() {
