@@ -154,6 +154,17 @@ class SyncTest {
         assertEquals(setOf("Amis", "Chorale", "Voisins"), Cards.read(onServer("Ana")!!).extras.groups.toSet())
     }
 
+    @Test fun `un groupe supprime sur le telephone disparait de ses membres, et d'eux seuls`() {
+        serve("Ana", "CATEGORIES:Amis,Chorale"); serve("Bob", "CATEGORIES:Chorale"); serve("Eve")
+        sync()
+        phone.userDeletesGroup("Amis")
+        sync()
+        assertEquals(listOf("PUT ${book}Ana.vcf"), dav.writes)
+        assertEquals(listOf("Chorale"), Cards.read(onServer("Ana")!!).extras.groups)
+        sync()
+        assertEquals(1, dav.writes.size)
+    }
+
     @Test fun `apres la mise a jour de l'appli rien n'est pris pour un retrait`() {
         serve("Ana", "CATEGORIES:Amis", "RELATED;TYPE=spouse:Paul"); serve("Bob", "CATEGORIES:Amis")
         sync()

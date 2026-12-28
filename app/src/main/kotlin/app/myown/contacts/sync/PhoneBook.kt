@@ -22,7 +22,16 @@ data class LocalRaw(
 interface PhoneBook {
     fun ensureVisible()
 
-    /** Groupe renommé ou supprimé sur le téléphone : Android ne marque pas ses membres comme modifiés, on le fait. */
+    /**
+     * Noms des groupes supprimés sur le téléphone depuis la dernière synchro. Android vide alors le groupe sans
+     * marquer ses membres comme modifiés : c'est à la synchro de les retrouver, d'après leurs vCard.
+     */
+    fun deletedGroups(): List<String> = emptyList()
+
+    /** Marque la fiche comme modifiée : elle sera envoyée. */
+    fun markDirty(id: Long)
+
+    /** Marque les membres des groupes renommés comme modifiés (Android ne le fait pas) et oublie les groupes supprimés. */
     fun applyGroupChanges() {}
 
     /** Retire les groupes venus du serveur qui n'ont plus de membre. */

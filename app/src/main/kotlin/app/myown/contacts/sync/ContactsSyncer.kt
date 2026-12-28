@@ -80,7 +80,7 @@ class ContactsSyncer(
 
     suspend fun run(): SyncStatus {
         local.ensureVisible()
-        local.applyGroupChanges()
+        groupChanges()
         complete()
 
         var books = card.listAddressBooks()
@@ -109,6 +109,17 @@ class ContactsSyncer(
             ).joinToString(", ").ifEmpty { null },
             failures = failures.values.toList(),
         )
+    }
+
+    /** Groupe supprimé sur le téléphone : ses anciens membres sont à envoyer, sans lui. */
+    private fun groupChanges() {
+        val gone = local.deletedGroups().toSet()
+        if (gone.isNotEmpty()) for (raw in local.all()) {
+            if (raw.dirty || !raw.complete || raw.href == null) continue
+            val had = files.read(raw.href)?.let { runCatching { Cards.read(it).extras.groups }.getOrNull() }.orEmpty().filter { it in gone }
+            if (had.isNotEmpty() && !local.read(raw, "", null).extras.groups.containsAll(had)) local.markDirty(raw.id)
+        }
+        local.applyGroupChanges()
     }
 
     /** Après une mise à jour de l'appli : les groupes, dates et relations déjà reçus du serveur sont ajoutés aux fiches. */

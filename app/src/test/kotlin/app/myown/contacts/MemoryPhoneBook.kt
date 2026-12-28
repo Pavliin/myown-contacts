@@ -28,9 +28,15 @@ class MemoryPhoneBook : PhoneBook {
     fun userEditsExtras(name: String, change: (Extras) -> Extras) { extras[idOf(name)] = change(extras(name)); userEdits(name) { it } }
     /** Fiche écrite par une version précédente de l'appli : ni groupes, ni dates, ni relations. */
     fun fromOldVersion(name: String) { val id = idOf(name); extras.remove(id); raws[id] = raws.getValue(id).copy(complete = false) }
+    /** Comme Android : le groupe se vide, sans que ses membres soient marqués modifiés. */
+    fun userDeletesGroup(title: String) { extras.replaceAll { _, e -> e.copy(groups = e.groups - title) }; goneGroups += title }
+    private val goneGroups = mutableListOf<String>()
     fun userDeletes(name: String) { val id = idOf(name); raws[id] = raws.getValue(id).copy(dirty = true, deleted = true) }
 
     override fun ensureVisible() {}
+    override fun deletedGroups() = goneGroups.toList()
+    override fun markDirty(id: Long) { raws[id] = raws.getValue(id).copy(dirty = true) }
+    override fun applyGroupChanges() = goneGroups.clear()
     override fun all() = raws.values.toList()
     override fun delete(id: Long) { raws.remove(id); contacts.remove(id); extras.remove(id) }
     override fun markClean(id: Long, href: String, book: String, etag: String?) {

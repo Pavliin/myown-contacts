@@ -229,11 +229,20 @@ class LocalContacts(private val provider: ContentProviderClient, private val acc
             arrayOf(GroupMembership.CONTENT_ITEM_TYPE, group.toString()), null)?.use { c -> while (c.moveToNext()) add(c.getLong(0)) }
     }
 
+    override fun deletedGroups(): List<String> {
+        groupCache = null
+        return groups().filter { it.deleted }.map { it.synced ?: it.title }
+    }
+
+    override fun markDirty(id: Long) {
+        provider.update(ContentUris.withAppendedId(rawUri, id), ContentValues().apply { put(RawContacts.DIRTY, 1) }, null, null)
+    }
+
     override fun applyGroupChanges() {
         groupCache = null
         for (g in groups()) {
             if (!g.deleted && (g.synced == null || g.synced == g.title)) continue
-            members(g.id).forEach { provider.update(ContentUris.withAppendedId(rawUri, it), ContentValues().apply { put(RawContacts.DIRTY, 1) }, null, null) }
+            members(g.id).forEach(::markDirty)
             val uri = ContentUris.withAppendedId(groupsUri, g.id)
             if (g.deleted) provider.delete(uri, null, null) else provider.update(uri, ContentValues().apply { put(Groups.SYNC1, g.title); put(Groups.DIRTY, 0) }, null, null)
         }

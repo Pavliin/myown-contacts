@@ -190,7 +190,12 @@ class PhoneContactsTest {
         resolver.update(ContentUris.withAppendedId(Groups.CONTENT_URI, groups().getValue("Amis")), ContentValues().apply { put(Groups.TITLE, "Copains") }, null, null)
         resolver.delete(ContentUris.withAppendedId(Groups.CONTENT_URI, groups().getValue("Chorale")), null, null)
 
+        // Android vide le groupe supprimé sans rien dire de ses membres : la synchro les retrouve par leur vCard.
+        assertEquals(listOf("Chorale"), phone.deletedGroups())
+        assertTrue(phone.dirty().isEmpty())
+        phone.markDirty(bob.id)
         phone.applyGroupChanges()
+        assertTrue(phone.deletedGroups().isEmpty())
         assertEquals(setOf(ana.id, bob.id), phone.dirty().map { it.id }.toSet())
         assertEquals(listOf("Copains"), read(reload(ana)).extras.groups)
         assertTrue(read(reload(bob)).extras.groups.isEmpty())
