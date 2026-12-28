@@ -20,7 +20,6 @@ import app.myown.core.dav.CalendarObject
 import app.myown.core.dav.CardDavClient
 import app.myown.core.dav.DavException
 import app.myown.core.ical.ICalText
-import app.myown.core.vcard.VCard
 import kotlinx.coroutines.runBlocking
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import java.io.File
@@ -81,6 +80,8 @@ class ContactsSyncer(
 
     suspend fun run(): SyncStatus {
         local.ensureVisible()
+        local.applyGroupChanges()
+        complete()
 
         var books = card.listAddressBooks()
         if (books.none { it.writable && !it.isSystem }) {
@@ -98,6 +99,7 @@ class ContactsSyncer(
             for (raw in local.dirty()) if (raw.book == book.url || (raw.book == null && book.url == defaultUrl)) attempt(raw) { send(raw, book) }
             download(book)
         }
+        local.tidyGroups()
         return SyncStatus(
             lastSuccess = System.currentTimeMillis(), contacts = local.all().count { !it.deleted },
             lastChanges = listOfNotNull(
@@ -109,6 +111,20 @@ class ContactsSyncer(
         )
     }
 
+    /** Après une mise à jour de l'appli : les groupes, dates et relations déjà reçus du serveur sont ajoutés aux fiches. */
+    private fun complete() {
+        for (raw in local.all()) {
+            if (raw.complete || raw.dirty || raw.href == null || raw.book == null) continue
+            val card = files.read(raw.href)?.let { runCatching { Cards.read(it) }.getOrNull() } ?: continue
+            try {
+                if (card.extras.isEmpty) local.markClean(raw.id, raw.href, raw.book, raw.etag) else local.upsert(raw, raw.href, raw.book, raw.etag, card)
+            } catch (e: Exception) {
+                if (SyncFailure.stopsEverything(e)) throw e
+                Log.w(TAG, "mise à niveau : ${raw.href}", e) // réessayée à la synchro suivante
+            }
+        }
+    }
+
     /** Envoie une fiche ; faux si elle a échoué (elle reste alors marquée modifiée, donc à renvoyer). */
     private suspend fun attempt(raw: LocalRaw, block: suspend () -> Unit): Boolean = try {
         block()
@@ -116,7 +132,7 @@ class ContactsSyncer(
     } catch (e: Exception) {
         if (SyncFailure.stopsEverything(e)) throw e
         Log.w(TAG, "envoi : ${raw.href ?: raw.id}", e)
-        val name = runCatching { local.read(raw, "", null).displayName }.getOrNull()?.ifEmpty { null }
+        val name = runCatching { local.read(raw, "", null).contact.displayName }.getOrNull()?.ifEmpty { null }
             ?: raw.href?.let(files::read)?.let(::nameIn) ?: raw.href?.let(::fileName).orEmpty()
         failures[raw.href ?: "${raw.id}"] = SyncFailure.of(name, e, sending = true)
         false
@@ -151,7 +167,7 @@ class ContactsSyncer(
             if (href == null) return local.delete(raw.id)
             val server = card.get(href)
             if (server == null) { local.delete(raw.id); files.delete(href) } else {
-                val contact = VCard.read(server.first)
+                val contact = Cards.read(server.first)
                 local.upsert(raw, href, book.url, server.second, contact)
                 files.write(href, server.first)
             }
@@ -165,7 +181,7 @@ class ContactsSyncer(
                     if (e.code != 412) throw e
                     // Modifiée ailleurs entre-temps : on la garde, avec la version du serveur.
                     card.get(href)?.let { (text, etag) ->
-                        local.upsert(raw, href, book.url, etag, VCard.read(text)); files.write(href, text); downloaded++
+                        local.upsert(raw, href, book.url, etag, Cards.read(text)); files.write(href, text); downloaded++
                         return
                     }
                 }
@@ -174,13 +190,15 @@ class ContactsSyncer(
             local.delete(raw.id); uploaded++
             return
         }
-        val before = original?.let { runCatching { VCard.read(it) }.getOrNull() }
-        var contact = local.read(raw, before?.uid ?: java.util.UUID.randomUUID().toString(), before?.photo)
+        val before = original?.let { runCatching { Cards.read(it) }.getOrNull() }
+        var contact = local.read(raw, before?.contact?.uid ?: java.util.UUID.randomUUID().toString(), before?.contact?.photo)
         // Android recompose le nom affiché à partir des parties (« Dr Claire Martin ») : si les
         // parties n'ont pas changé, le nom affiché (FN) d'origine reste celui de la vCard.
-        if (before != null && contact.name == before.name) contact = contact.copy(formattedName = before.formattedName)
-        val target = href ?: "${book.url.toHttpUrl().encodedPath.trimEnd('/')}/${safeName(contact.uid)}.vcf"
-        var text = VCard.write(contact, original)
+        if (before != null && contact.contact.name == before.contact.name) contact = contact.copy(contact = contact.contact.copy(formattedName = before.contact.formattedName))
+        val upgrade = before != null && !raw.complete
+        if (upgrade) contact = contact.copy(extras = before!!.extras)
+        val target = href ?: "${book.url.toHttpUrl().encodedPath.trimEnd('/')}/${safeName(contact.contact.uid)}.vcf"
+        var text = Cards.write(contact, original)
         var merged = false
         var etag = try {
             card.put(target, text, if (href == null) null else raw.etag)
@@ -190,10 +208,10 @@ class ContactsSyncer(
             // Fusion à trois, champ par champ. Supprimée du serveur : la modification du téléphone l'emporte.
             val server = card.get(target)
             if (server == null && e.code == 404 && href == null) throw e
-            val serverContact = server?.let { runCatching { VCard.read(it.first) }.getOrNull() }
-            val result = if (before != null && serverContact != null) VCard.merge(before, contact, serverContact) else contact
+            val serverContact = server?.let { runCatching { Cards.read(it.first) }.getOrNull() }
+            val result = if (before != null && serverContact != null) Cards.merge(before, contact, serverContact) else contact
             merged = server != null
-            text = VCard.write(result, server?.first ?: original)
+            text = Cards.write(result, server?.first ?: original)
             card.put(target, text, server?.second)
         }
         if (etag == null) {
@@ -201,7 +219,7 @@ class ContactsSyncer(
             card.get(target)?.let { (t, e) -> text = t; etag = e }
         }
         // Après une fusion, le téléphone reçoit aussi les changements venus du serveur.
-        if (merged) local.upsert(raw, target, book.url, etag, VCard.read(text))
+        if (merged || upgrade) local.upsert(raw, target, book.url, etag, Cards.read(text))
         else local.markClean(raw.id, target, book.url, etag)
         files.write(target, text)
         uploaded++
@@ -254,7 +272,7 @@ class ContactsSyncer(
         if (existing != null && existing.etag != null && existing.etag == obj.etag) return // notre propre envoi
         if (existing?.dirty == true) return // modifié sur le téléphone pendant la synchro : partira au prochain tour
         val data = obj.data ?: throw UnreadableCard(null)
-        val contact = try { VCard.read(data) } catch (e: Exception) { throw UnreadableCard(e) }
+        val contact = try { Cards.read(data) } catch (e: Exception) { throw UnreadableCard(e) }
         local.upsert(existing, obj.href, book.url, obj.etag, contact)
         files.write(obj.href, data)
         downloaded++

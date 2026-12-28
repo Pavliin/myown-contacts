@@ -13,7 +13,7 @@ messageries et le courriel, et restent les mêmes que sur le serveur (web, webma
   une modification faite ailleurs (web, webmail, autre téléphone) arrive à la synchro suivante (toutes
   les 2 heures par défaut, réglable de 1 h à 24 h ou manuel, ou avec « Synchroniser » dans l'appli).
 - **Rien n'est perdu** : la vCard d'origine est gardée et seuls les champs modifiés sur le téléphone
-  y sont remplacés. Les catégories, profils sociaux, libellés personnalisés et champs inconnus restent intacts.
+  y sont remplacés. Les profils sociaux, libellés personnalisés et champs inconnus restent intacts.
 - **Conflits** : si un contact a changé sur le serveur pendant qu'on le modifiait sur le téléphone,
   les champs du téléphone sont réappliqués sur la version du serveur, sans écraser le reste.
 - **Une erreur n'arrête pas tout** : un contact refusé par le serveur ou par le téléphone est réessayé à chaque
@@ -34,7 +34,9 @@ messageries et le courriel, et restent les mêmes que sur le serveur (web, webma
 
 Champs synchronisés : nom (préfixe, prénom, deuxième prénom, nom, suffixe), surnom, société,
 service, poste, téléphones, courriels, adresses, sites web, note, anniversaire (avec ou sans
-année) et photo.
+année), autres dates (mariage, libellé libre), relations (conjoint, enfant…), groupes et photo.
+Les **groupes** du téléphone sont les catégories de la vCard, les mêmes que dans Nextcloud. Groupes, dates et relations
+s'affichent et se modifient dans les applis Contacts qui les prennent en charge ; certaines les cachent hors compte Google.
 
 ## Serveurs compatibles
 
@@ -53,7 +55,8 @@ Mécanisme standard d'Android (compte + adaptateur de synchro), comme DAVx⁵ :
 - `sync/ContactsSyncer.kt` : envoi des fiches modifiées (`DIRTY`), puis `sync-collection` et
   `addressbook-multiget` des cartes changées. Toutes les écritures sont conditionnelles (ETag).
 - `sync/LocalContacts.kt` : correspondance entre une vCard et les lignes du carnet Android.
-  Colonnes : `SOURCE_ID` = chemin de la carte, `SYNC1` = carnet, `SYNC2` = ETag, `SYNC3` = repère photo.
+  Colonnes : `SOURCE_ID` = chemin de la carte, `SYNC1` = carnet, `SYNC2` = ETag, `SYNC3` = repère photo,
+  `SYNC4` = version des champs écrits.
 - La lecture et l'écriture des vCard 3.0/4.0 sont dans la bibliothèque commune (`app.myown.core.vcard`).
 
 ## Construire
@@ -73,6 +76,10 @@ Pré-requis : JDK 17 et SDK Android (plateforme 36). Créer `local.properties` a
 ./gradlew :app:assembleRelease        # APK dans app/build/outputs/apk/release/
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
+
+Les tests simulent le serveur et le téléphone : `./gradlew :app:testDebugUnitTest`. Ceux du vrai carnet
+d'adresses demandent un émulateur ou un téléphone branché : `./gradlew :app:connectedDebugAndroidTest`
+(la CI les lance dans un émulateur).
 
 L'APK de release est pour l'instant signé avec la clé de débogage : il s'installe tel quel, mais
 une vraie clé de publication sera nécessaire avant toute diffusion.

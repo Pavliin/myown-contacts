@@ -80,4 +80,8 @@
         <item quantity="many">%1$s contacts non synchronisés</item>
         <item quantity="other">%1$s contacts non synchronisés</item>
     </plurals>
+    <string name="relation_sibling">Frère ou sœur</string>
+    <string name="relation_colleague">Collègue</string>
+    <string name="relation_emergency">À prévenir en cas d\'urgence</string>
+    <string name="relation_other">Personne liée</string>
 </resources>
