@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
                         LaunchedEffect(account) {
                             val a = account!!
                             val host = a.account.serverUrl.removePrefix("https://").removePrefix("http://").trimEnd('/')
-                            withContext(Dispatchers.IO) { Accounts.ensure(app, "${a.userId}@$host") }
+                            withContext(Dispatchers.IO) { Accounts.ensure(app, "${a.userId}@$host", app.prefs.frequency.value) }
                             Accounts.requestSync(app)
                         }
                         AppNav(app)
@@ -90,6 +90,7 @@ private fun AppNav(app: ContactsApp) {
                         app.store.clear()
                     }
                 },
+                extra = { SyncFrequencySetting(app) },
             )
         }
     }

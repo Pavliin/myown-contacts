@@ -5,6 +5,12 @@ La section « Non publié » sert de notes de version : `scripts/release.sh` la 
 
 ## [Non publié]
 
+- Fréquence de synchro au choix dans les réglages : 1 h, 2 h, 6 h, 24 h ou manuel seulement.
+
+<!-- en -->
+
+- Sync frequency can be chosen in settings: 1 h, 2 h, 6 h, 24 h or manual only.
+
 ## [0.2.0] - 2026-12-18
 
 - Interface en anglais : elle s'affiche en anglais quand le téléphone n'est pas réglé en français.

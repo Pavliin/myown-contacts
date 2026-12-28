@@ -3,6 +3,7 @@ package app.myown.contacts
 import app.myown.core.android.util.Tr
 import android.app.Application
 import android.content.Context
+import app.myown.contacts.sync.SyncFrequency
 import app.myown.contacts.sync.SyncStatus
 import app.myown.core.android.auth.AccountStore
 import app.myown.core.android.ui.UiPrefs
@@ -35,6 +36,8 @@ class SyncPrefs(context: Context) {
     val books = MutableStateFlow(loadBooks())
     val enabled = MutableStateFlow(p.getStringSet("enabled", null)?.toSet())
     val defaultBook = MutableStateFlow(p.getString("default", null))
+    /** Fréquence de la synchro périodique. */
+    val frequency = MutableStateFlow(SyncFrequency.fromHours(p.getInt("frequency", SyncFrequency.DEFAULT.hours)))
 
     /** Carnets synchronisés : par défaut tous ceux de l'utilisateur, sauf le carnet « Comptes » de l'instance. */
     fun enabledUrls(): Set<String> = enabled.value ?: books.value.filter { !it.isSystem }.map { it.url }.toSet()
@@ -65,6 +68,8 @@ class SyncPrefs(context: Context) {
 
     fun setDefault(url: String) { p.edit().putString("default", url).apply(); defaultBook.value = url }
 
+    fun setFrequency(f: SyncFrequency) { p.edit().putInt("frequency", f.hours).apply(); frequency.value = f }
+
     fun token(url: String): String? = p.getString("token:$url", null)
     fun setToken(url: String, token: String?) { p.edit().putString("token:$url", token).apply() }
 
@@ -83,7 +88,7 @@ class SyncPrefs(context: Context) {
 
     fun clear() {
         p.edit().clear().apply()
-        books.value = emptyList(); enabled.value = null; defaultBook.value = null
+        books.value = emptyList(); enabled.value = null; defaultBook.value = null; frequency.value = SyncFrequency.DEFAULT
     }
 
     private fun loadBooks(): List<AddressBookInfo> = runCatching {

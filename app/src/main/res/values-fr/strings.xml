@@ -52,4 +52,9 @@
     <string name="another_account">un autre compte</string>
     <string name="on_x_at_y">le %1$s à %2$s</string>
     <string name="fmt_day_month">d MMM</string>
+    <string name="sync_frequency">Fréquence de synchro</string>
+    <string name="manual_only">Manuel seulement</string>
+    <string name="changes_on_the_phone_are_sent_right_away">À quel rythme l\'appli interroge le serveur. Une modification faite sur le téléphone part toujours tout de suite.</string>
+    <string name="every_hour">Toutes les heures</string>
+    <string name="every_x_hours">Toutes les %1$s heures</string>
 </resources>

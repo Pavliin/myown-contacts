@@ -49,4 +49,9 @@
     <string name="another_account">another account</string>
     <string name="on_x_at_y">on %1$s at %2$s</string>
     <string name="fmt_day_month">MMM d</string>
+    <string name="sync_frequency">Sync frequency</string>
+    <string name="manual_only">Manual only</string>
+    <string name="changes_on_the_phone_are_sent_right_away">How often the app checks the server. A change made on the phone is always sent right away.</string>
+    <string name="every_hour">Every hour</string>
+    <string name="every_x_hours">Every %1$s hours</string>
 </resources>
