@@ -12,6 +12,7 @@
     <string name="synced">"Synced "</string>
     <string name="not_synced_yet">Not synced yet</string>
     <string name="sync">Sync</string>
+    <string name="syncing">Syncing…</string>
     <string name="open_my_contacts">Open my contacts</string>
     <string name="address_books">Address books</string>
     <string name="looking_for_your_address_books">Looking for your address books…</string>

@@ -190,7 +190,7 @@ fun SyncCard(status: SyncStatus, busy: Boolean, now: Long, onSync: () -> Unit, o
                 Column(Modifier.weight(1f)) {
                     Text(
                         when {
-                            busy -> "Synchronisation…"
+                            busy -> tr(R.string.syncing)
                             status.error != null -> status.error!!
                             status.lastSuccess != null -> tr(R.string.synced) + since(status.lastSuccess!!, now)
                             else -> tr(R.string.not_synced_yet)
