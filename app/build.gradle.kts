@@ -59,6 +59,8 @@ val robolectricJars by tasks.registering(Sync::class) {
 }
 tasks.withType<Test>().configureEach {
     dependsOn(robolectricJars)
+    // Changer de serveur d'essai (RealServerTest) relance les tests.
+    inputs.property("carddav", System.getenv("MYOWN_CARDDAV_URL") ?: "")
     systemProperty("robolectric.offline", "true")
     systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric").get().asFile.path)
 }
