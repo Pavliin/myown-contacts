@@ -10,16 +10,20 @@ import android.net.Uri
 import android.provider.ContactsContract
 import android.provider.ContactsContract.CommonDataKinds.Email
 import android.provider.ContactsContract.CommonDataKinds.Event
+import android.provider.ContactsContract.CommonDataKinds.GroupMembership
 import android.provider.ContactsContract.CommonDataKinds.Nickname
 import android.provider.ContactsContract.CommonDataKinds.Note
 import android.provider.ContactsContract.CommonDataKinds.Organization
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.provider.ContactsContract.CommonDataKinds.Photo
+import android.provider.ContactsContract.CommonDataKinds.Relation
 import android.provider.ContactsContract.CommonDataKinds.StructuredName
 import android.provider.ContactsContract.CommonDataKinds.StructuredPostal
 import android.provider.ContactsContract.CommonDataKinds.Website
 import android.provider.ContactsContract.Data
+import android.provider.ContactsContract.Groups
 import android.provider.ContactsContract.RawContacts
+import app.myown.contacts.R
 import app.myown.core.vcard.Address
 import app.myown.core.vcard.Contact
 import app.myown.core.vcard.Name
@@ -30,7 +34,8 @@ import app.myown.core.vcard.Typed
  * « en tant qu'adaptateur de synchro » : elles ne marquent pas la fiche comme modifiée (DIRTY),
  * seules les modifications faites par l'utilisateur le font.
  *
- * Colonnes : SOURCE_ID = chemin de la carte, SYNC1 = carnet, SYNC2 = ETag, SYNC3 = repère photo.
+ * Colonnes : SOURCE_ID = chemin de la carte, SYNC1 = carnet, SYNC2 = ETag, SYNC3 = repère photo,
+ * SYNC4 = version des champs écrits ([FIELDS]).
  */
 class LocalContacts(private val provider: ContentProviderClient, private val account: Account, private val res: Resources) : PhoneBook {
 
@@ -61,14 +66,14 @@ class LocalContacts(private val provider: ContentProviderClient, private val acc
     override fun byHref(href: String): LocalRaw? = query("${RawContacts.SOURCE_ID}=?", arrayOf(href)).firstOrNull()
 
     private fun query(where: String?, args: Array<String>?): List<LocalRaw> {
-        val cols = arrayOf(RawContacts._ID, RawContacts.SOURCE_ID, RawContacts.SYNC1, RawContacts.SYNC2, RawContacts.SYNC3, RawContacts.DIRTY, RawContacts.DELETED)
+        val cols = arrayOf(RawContacts._ID, RawContacts.SOURCE_ID, RawContacts.SYNC1, RawContacts.SYNC2, RawContacts.SYNC3, RawContacts.DIRTY, RawContacts.DELETED, RawContacts.SYNC4)
         val out = mutableListOf<LocalRaw>()
         // Uniquement les fiches du compte MyOwn, jamais celles de Google ou de la carte SIM.
         val sel = "${RawContacts.ACCOUNT_TYPE}=? AND ${RawContacts.ACCOUNT_NAME}=?" + (where?.let { " AND ($it)" } ?: "")
         val selArgs = arrayOf(account.type, account.name) + (args ?: emptyArray())
         provider.query(rawUri, cols, sel, selArgs, null)?.use { c ->
             while (c.moveToNext()) out += LocalRaw(
-                c.getLong(0), c.getString(1), c.getString(2), c.getString(3), c.getString(4), c.getInt(5) != 0, c.getInt(6) != 0,
+                c.getLong(0), c.getString(1), c.getString(2), c.getString(3), c.getString(4), c.getInt(5) != 0, c.getInt(6) != 0, c.getString(7) == FIELDS,
             )
         }
         return out
@@ -86,12 +91,15 @@ class LocalContacts(private val provider: ContentProviderClient, private val acc
             put(RawContacts.SYNC1, book)
             put(RawContacts.SYNC2, etag)
             put(RawContacts.SYNC3, photoMark(id))
+            put(RawContacts.SYNC4, FIELDS)
             put(RawContacts.DIRTY, 0)
         }, null, null)
     }
 
     /** Crée ou remplace la fiche d'une carte du serveur. */
-    override fun upsert(existing: LocalRaw?, href: String, book: String, etag: String?, c: Contact) {
+    override fun upsert(existing: LocalRaw?, href: String, book: String, etag: String?, card: Card) {
+        val c = card.contact
+        val groupIds = card.extras.groups.map(::groupId)
         val ops = ArrayList<ContentProviderOperation>()
         val rawRef: Long?
         if (existing == null) {
@@ -101,12 +109,13 @@ class LocalContacts(private val provider: ContentProviderClient, private val acc
                 .withValue(RawContacts.SOURCE_ID, href)
                 .withValue(RawContacts.SYNC1, book)
                 .withValue(RawContacts.SYNC2, etag)
+                .withValue(RawContacts.SYNC4, FIELDS)
                 .build()
             rawRef = null
         } else {
             ops += ContentProviderOperation.newDelete(dataUri).withSelection("${Data.RAW_CONTACT_ID}=?", arrayOf(existing.id.toString())).build()
             ops += ContentProviderOperation.newUpdate(ContentUris.withAppendedId(rawUri, existing.id))
-                .withValue(RawContacts.SOURCE_ID, href).withValue(RawContacts.SYNC1, book).withValue(RawContacts.SYNC2, etag)
+                .withValue(RawContacts.SOURCE_ID, href).withValue(RawContacts.SYNC1, book).withValue(RawContacts.SYNC2, etag).withValue(RawContacts.SYNC4, FIELDS)
                 .withValue(RawContacts.DIRTY, 0).withValue(RawContacts.DELETED, 0).build()
             rawRef = existing.id
         }
@@ -138,6 +147,9 @@ class LocalContacts(private val provider: ContentProviderClient, private val acc
         c.websites.forEach { row(Website.CONTENT_ITEM_TYPE, Website.URL to it, Website.TYPE to Website.TYPE_HOMEPAGE) }
         c.note?.let { row(Note.CONTENT_ITEM_TYPE, Note.NOTE to it) }
         c.birthday?.let { row(Event.CONTENT_ITEM_TYPE, Event.START_DATE to it, Event.TYPE to Event.TYPE_BIRTHDAY) }
+        card.extras.dates.forEach { d -> val (t, l) = eventType(d.type); row(Event.CONTENT_ITEM_TYPE, Event.START_DATE to d.value, Event.TYPE to t, Event.LABEL to l) }
+        card.extras.relations.forEach { r -> val (t, l) = relationType(r.type); row(Relation.CONTENT_ITEM_TYPE, Relation.NAME to r.value, Relation.TYPE to t, Relation.LABEL to l) }
+        groupIds.forEach { row(GroupMembership.CONTENT_ITEM_TYPE, GroupMembership.GROUP_ROW_ID to it) }
         c.photo?.let(PhonePhoto::forPhone)?.let { row(Photo.CONTENT_ITEM_TYPE, Photo.PHOTO to it) }
 
         val results = provider.applyBatch(ops)
@@ -147,12 +159,13 @@ class LocalContacts(private val provider: ContentProviderClient, private val acc
     }
 
     /** Relit une fiche du téléphone. [photo] = image complète si elle a changé depuis notre dernière écriture. */
-    override fun read(raw: LocalRaw, uid: String, unchangedPhoto: ByteArray?): Contact {
+    override fun read(raw: LocalRaw, uid: String, unchangedPhoto: ByteArray?): Card {
         var name = Name(); var display: String? = null; var nickname: String? = null
         var org: String? = null; var dept: String? = null; var title: String? = null
         var note: String? = null; var birthday: String? = null
         val phones = mutableListOf<Typed>(); val emails = mutableListOf<Typed>()
         val addresses = mutableListOf<Address>(); val websites = mutableListOf<String>()
+        val dates = mutableListOf<Typed>(); val relations = mutableListOf<Typed>(); val groups = mutableListOf<String>()
         provider.query(dataUri, null, "${Data.RAW_CONTACT_ID}=?", arrayOf(raw.id.toString()), null)?.use { c ->
             fun s(col: String) = c.getColumnIndex(col).takeIf { it >= 0 }?.let { c.getString(it) }?.trim()?.ifEmpty { null }
             fun i(col: String) = c.getColumnIndex(col).takeIf { it >= 0 }?.let { c.getInt(it) } ?: 0
@@ -174,14 +187,78 @@ class LocalContacts(private val provider: ContentProviderClient, private val acc
                 }
                 Website.CONTENT_ITEM_TYPE -> s(Website.URL)?.let { websites += it }
                 Note.CONTENT_ITEM_TYPE -> note = s(Note.NOTE)
-                Event.CONTENT_ITEM_TYPE -> if (i(Event.TYPE) == Event.TYPE_BIRTHDAY) birthday = s(Event.START_DATE)?.let(::normalizeDate)
+                Event.CONTENT_ITEM_TYPE -> s(Event.START_DATE)?.let(::normalizeDate)?.let { d ->
+                    if (i(Event.TYPE) == Event.TYPE_BIRTHDAY) birthday = d else dates += Typed(d, eventTyped(i(Event.TYPE), s(Event.LABEL)))
+                }
+                Relation.CONTENT_ITEM_TYPE -> s(Relation.NAME)?.let { relations += Typed(it, relationTyped(i(Relation.TYPE), s(Relation.LABEL))) }
+                GroupMembership.CONTENT_ITEM_TYPE -> groups().firstOrNull { it.id == c.getLong(c.getColumnIndexOrThrow(GroupMembership.GROUP_ROW_ID)) && !it.deleted }?.let { groups += it.title }
             }
         }
         val photo = if (photoMark(raw.id) == raw.photoMark) unchangedPhoto else readPhoto(raw.id)
-        return Contact(
+        return Card(Contact(
             uid = uid, formattedName = display, name = name, nickname = nickname, organization = org, department = dept, title = title,
             phones = phones, emails = emails, addresses = addresses, websites = websites, note = note, birthday = birthday, photo = photo,
-        )
+        ), Extras(groups.distinct(), dates.distinct(), relations.distinct()))
+    }
+
+    // --- groupes : une catégorie de vCard = un groupe du compte, retrouvé par son nom ---
+
+    /** [synced] : nom du groupe à la dernière synchro (SYNC1), null pour un groupe créé sur le téléphone. */
+    private class Group(val id: Long, val title: String, val synced: String?, val deleted: Boolean)
+
+    private var groupCache: List<Group>? = null
+    private val groupsUri = Groups.CONTENT_URI.asSyncAdapter()
+
+    private fun groups(): List<Group> = groupCache ?: buildList {
+        provider.query(groupsUri, arrayOf(Groups._ID, Groups.TITLE, Groups.SYNC1, Groups.DELETED),
+            "${Groups.ACCOUNT_TYPE}=? AND ${Groups.ACCOUNT_NAME}=?", arrayOf(account.type, account.name), null)?.use { c ->
+            while (c.moveToNext()) add(Group(c.getLong(0), c.getString(1).orEmpty().trim(), c.getString(2), c.getInt(3) != 0))
+        }
+    }.filter { it.title.isNotEmpty() }.also { groupCache = it }
+
+    private fun groupId(title: String): Long = groups().firstOrNull { it.title == title && !it.deleted }?.id ?: run {
+        groupCache = null
+        ContentUris.parseId(provider.insert(groupsUri, ContentValues().apply {
+            put(Groups.ACCOUNT_NAME, account.name); put(Groups.ACCOUNT_TYPE, account.type)
+            put(Groups.TITLE, title); put(Groups.SYNC1, title); put(Groups.GROUP_VISIBLE, 1); put(Groups.SHOULD_SYNC, 1)
+        })!!)
+    }
+
+    private fun members(group: Long): List<Long> = buildList {
+        provider.query(dataUri, arrayOf(Data.RAW_CONTACT_ID), "${Data.MIMETYPE}=? AND ${GroupMembership.GROUP_ROW_ID}=?",
+            arrayOf(GroupMembership.CONTENT_ITEM_TYPE, group.toString()), null)?.use { c -> while (c.moveToNext()) add(c.getLong(0)) }
+    }
+
+    override fun deletedGroups(): List<String> {
+        groupCache = null
+        return groups().filter { it.deleted }.map { it.synced ?: it.title }
+    }
+
+    override fun markDirty(id: Long) {
+        provider.update(ContentUris.withAppendedId(rawUri, id), ContentValues().apply { put(RawContacts.DIRTY, 1) }, null, null)
+    }
+
+    override fun applyGroupChanges() {
+        groupCache = null
+        for (g in groups()) {
+            if (!g.deleted && (g.synced == null || g.synced == g.title)) continue
+            members(g.id).forEach(::markDirty)
+            val uri = ContentUris.withAppendedId(groupsUri, g.id)
+            if (g.deleted) provider.delete(uri, null, null) else provider.update(uri, ContentValues().apply { put(Groups.SYNC1, g.title); put(Groups.DIRTY, 0) }, null, null)
+        }
+        groupCache = null
+    }
+
+    override fun tidyGroups() {
+        groupCache = null
+        for (g in groups()) {
+            val uri = ContentUris.withAppendedId(groupsUri, g.id)
+            val used = members(g.id).isNotEmpty()
+            // Un groupe vide créé sur le téléphone attend son premier contact : une vCard ne sait pas le noter.
+            if (g.synced != null && !g.deleted && !used) provider.delete(uri, null, null)
+            else if (g.synced == null && used) provider.update(uri, ContentValues().apply { put(Groups.SYNC1, g.title); put(Groups.DIRTY, 0) }, null, null)
+        }
+        groupCache = null
     }
 
     /** Repère de la photo actuelle : identifiant du fichier haute définition, sinon taille de la vignette. */
@@ -264,7 +341,41 @@ class LocalContacts(private val provider: ContentProviderClient, private val acc
         else -> Typed.OTHER
     }
 
+    private fun eventType(t: String): Pair<Int, String?> = when (t) {
+        Extras.ANNIVERSARY -> Event.TYPE_ANNIVERSARY to null
+        Typed.OTHER -> Event.TYPE_OTHER to null
+        else -> Event.TYPE_CUSTOM to t.removePrefix("custom:")
+    }
+
+    private fun eventTyped(type: Int, label: String?): String = when (type) {
+        Event.TYPE_ANNIVERSARY -> Extras.ANNIVERSARY
+        Event.TYPE_CUSTOM -> label?.let(Typed::custom) ?: Typed.OTHER
+        else -> Typed.OTHER
+    }
+
+    /** Relations de la norme qu'Android ne connaît pas : montrées avec un libellé traduit. */
+    private val relationLabels = mapOf(Relations.SIBLING to R.string.relation_sibling, Relations.COLLEAGUE to R.string.relation_colleague,
+        Relations.EMERGENCY to R.string.relation_emergency, Typed.OTHER to R.string.relation_other)
+
+    private fun relationType(t: String): Pair<Int, String?> = RELATIONS[t]?.let { it to null }
+        ?: (Relation.TYPE_CUSTOM to (relationLabels[t]?.let(res::getString) ?: t.removePrefix("custom:")))
+
+    private fun relationTyped(type: Int, label: String?): String = RELATIONS.entries.firstOrNull { it.value == type }?.key
+        ?: relationLabels.entries.firstOrNull { label != null && res.getString(it.value) == label }?.key
+        ?: label?.let(Typed::custom) ?: Typed.OTHER
+
     companion object {
+        /** À augmenter quand l'appli apprend de nouveaux champs : les fiches déjà sur le téléphone sont alors complétées. */
+        const val FIELDS = "2"
+
+        private val RELATIONS = mapOf(
+            Relations.SPOUSE to Relation.TYPE_SPOUSE, Relations.CHILD to Relation.TYPE_CHILD, Relations.PARENT to Relation.TYPE_PARENT,
+            Relations.FRIEND to Relation.TYPE_FRIEND, Relations.RELATIVE to Relation.TYPE_RELATIVE, Relations.FATHER to Relation.TYPE_FATHER,
+            Relations.MOTHER to Relation.TYPE_MOTHER, Relations.BROTHER to Relation.TYPE_BROTHER, Relations.SISTER to Relation.TYPE_SISTER,
+            Relations.PARTNER to Relation.TYPE_PARTNER, Relations.DOMESTIC_PARTNER to Relation.TYPE_DOMESTIC_PARTNER,
+            Relations.ASSISTANT to Relation.TYPE_ASSISTANT, Relations.MANAGER to Relation.TYPE_MANAGER, Relations.REFERRED_BY to Relation.TYPE_REFERRED_BY,
+        )
+
         /** Adresse sur plusieurs lignes, à la française (code postal avant la ville). */
         fun formatAddress(a: Address): String = listOfNotNull(
             a.poBox, a.extended, a.street,

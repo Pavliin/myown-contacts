@@ -13,6 +13,7 @@ android {
         targetSdk = 36
         versionCode = 200
         versionName = "0.2.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
         // Clé de publication, fournie par l'environnement (workflow de release). Jamais dans le dépôt.
@@ -73,4 +74,8 @@ dependencies {
     testImplementation(platform(libs.compose.bom))
     testImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+    // Vrai carnet d'adresses d'Android, dans un émulateur (lancé par la CI).
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:rules:1.6.1")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }

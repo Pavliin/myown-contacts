@@ -1,7 +1,10 @@
 package app.myown.contacts
 
 import app.myown.contacts.sync.CardFiles
+import app.myown.contacts.sync.Cards
 import app.myown.contacts.sync.ContactsSyncer
+import app.myown.contacts.sync.Extras
+import app.myown.contacts.sync.Relations
 import app.myown.contacts.sync.SyncFailure.Reason
 import app.myown.contacts.sync.SyncStatus
 import app.myown.core.dav.DavException
@@ -124,6 +127,54 @@ class SyncTest {
         assertNull(phone.named("Bob"))
         assertNotNull(phone.named("Cléo"))
         assertTrue("rien n'est renvoyé au serveur", dav.writes.isEmpty())
+    }
+
+    // ------------------------------------------------------------ Groupes, dates et relations (CON-19, CON-20)
+
+    @Test fun `groupes, dates et relations circulent dans les deux sens`() {
+        serve("Ana", "CATEGORIES:Amis,Chorale", "ANNIVERSARY:2010-06-12", "RELATED;TYPE=spouse:Paul", "X-TRUC:1")
+        sync()
+        val got = phone.extras("Ana")
+        assertEquals(listOf("Amis", "Chorale"), got.groups)
+        assertEquals(listOf(Typed("2010-06-12", Extras.ANNIVERSARY)), got.dates)
+        assertEquals(listOf(Typed("Paul", Relations.SPOUSE)), got.relations)
+        phone.userEditsExtras("Ana") { it.copy(groups = listOf("Chorale", "Voisins"), relations = it.relations + Typed("Léa", Relations.CHILD)) }
+        sync()
+        val card = onServer("Ana")!!
+        assertTrue(card, listOf("CATEGORIES:Chorale,Voisins", "ANNIVERSARY:2010-06-12", "RELATED;TYPE=spouse:Paul", "RELATED;TYPE=child:Léa", "X-TRUC:1").all { it in card })
+    }
+
+    @Test fun `un groupe ajoute de chaque cote donne les deux`() {
+        serve("Ana", "CATEGORIES:Amis")
+        sync()
+        phone.userEditsExtras("Ana") { it.copy(groups = it.groups + "Voisins") }
+        serve("Ana", "CATEGORIES:Amis,Chorale")
+        sync()
+        assertEquals(setOf("Amis", "Chorale", "Voisins"), phone.extras("Ana").groups.toSet())
+        assertEquals(setOf("Amis", "Chorale", "Voisins"), Cards.read(onServer("Ana")!!).extras.groups.toSet())
+    }
+
+    @Test fun `un groupe supprime sur le telephone disparait de ses membres, et d'eux seuls`() {
+        serve("Ana", "CATEGORIES:Amis,Chorale"); serve("Bob", "CATEGORIES:Chorale"); serve("Eve")
+        sync()
+        phone.userDeletesGroup("Amis")
+        sync()
+        assertEquals(listOf("PUT ${book}Ana.vcf"), dav.writes)
+        assertEquals(listOf("Chorale"), Cards.read(onServer("Ana")!!).extras.groups)
+        sync()
+        assertEquals(1, dav.writes.size)
+    }
+
+    @Test fun `apres la mise a jour de l'appli rien n'est pris pour un retrait`() {
+        serve("Ana", "CATEGORIES:Amis", "RELATED;TYPE=spouse:Paul"); serve("Bob", "CATEGORIES:Amis")
+        sync()
+        phone.fromOldVersion("Ana"); phone.fromOldVersion("Bob")
+        phone.userEdits("Ana") { it.withPhone("0601") }
+        sync()
+        assertTrue(listOf("0601", "CATEGORIES:Amis", "RELATED;TYPE=spouse:Paul").all { it in onServer("Ana")!! })
+        assertEquals("Paul", phone.extras("Ana").relations.single().value)
+        assertEquals("une fiche non modifiée est complétée aussi", listOf("Amis"), phone.extras("Bob").groups)
+        assertEquals(1, dav.writes.size)
     }
 
     // ------------------------------------------------------------ Carnet décoché ou disparu (CON-02)

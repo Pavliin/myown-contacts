@@ -76,4 +76,8 @@
         <item quantity="one">%1$s contact not synced</item>
         <item quantity="other">%1$s contacts not synced</item>
     </plurals>
+    <string name="relation_sibling">Sibling</string>
+    <string name="relation_colleague">Colleague</string>
+    <string name="relation_emergency">Emergency contact</string>
+    <string name="relation_other">Related person</string>
 </resources>
