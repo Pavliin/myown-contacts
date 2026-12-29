@@ -11,7 +11,7 @@ messageries et le courriel, et restent les mêmes que sur le serveur (web, webma
 
 - **Dans les deux sens** : une modification faite sur le téléphone part tout de suite vers Nextcloud ;
   une modification faite ailleurs (web, webmail, autre téléphone) arrive à la synchro suivante (toutes
-  les 2 heures, ou avec « Synchroniser » dans l'appli).
+  les 2 heures par défaut, réglable de 1 h à 24 h ou manuel, ou avec « Synchroniser » dans l'appli).
 - **Rien n'est perdu** : la vCard d'origine est gardée et seuls les champs modifiés sur le téléphone
   y sont remplacés. Les catégories, profils sociaux, libellés personnalisés et champs inconnus restent intacts.
 - **Conflits** : si un contact a changé sur le serveur pendant qu'on le modifiait sur le téléphone,
