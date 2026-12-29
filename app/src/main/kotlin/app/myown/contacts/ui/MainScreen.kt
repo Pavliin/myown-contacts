@@ -18,12 +18,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Contacts
@@ -32,6 +34,7 @@ import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.SyncProblem
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -47,6 +50,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -58,20 +62,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.myown.contacts.ContactsApp
 import app.myown.contacts.sync.Accounts
+import app.myown.contacts.sync.SyncStatus
 import app.myown.contacts.sync.AUTHORITY
 import app.myown.core.android.ui.SectionHeader
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen(app: ContactsApp, onSettings: () -> Unit) {
-    val context = LocalContext.current
+fun MainScreen(app: ContactsApp, onSettings: () -> Unit, onFailures: () -> Unit, onSignIn: () -> Unit) {
     val status by app.status.collectAsState()
     val books by app.prefs.books.collectAsState()
     val enabled by app.prefs.enabled.collectAsState()
@@ -101,48 +107,7 @@ fun MainScreen(app: ContactsApp, onSettings: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
-                // État de la synchro.
-                Card(
-                    Modifier.padding(16.dp).fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (status.error != null) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                    ),
-                ) {
-                    Column(Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                when { busy -> Icons.Outlined.Sync; status.error != null -> Icons.Outlined.CloudOff; else -> Icons.Outlined.CloudDone },
-                                null,
-                            )
-                            Spacer(Modifier.size(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    when {
-                                        busy -> "Synchronisation…"
-                                        status.error != null -> status.error!!
-                                        status.lastSuccess != null -> tr(R.string.synced) + since(status.lastSuccess!!, now)
-                                        else -> tr(R.string.not_synced_yet)
-                                    },
-                                    style = MaterialTheme.typography.titleMedium,
-                                )
-                                val detail = listOfNotNull(
-                                    status.contacts?.let { trn(R.plurals.x_contact_on_the_phone, it, it) },
-                                    status.lastChanges,
-                                ).joinToString(" · ")
-                                if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 12.dp))
-                        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilledTonalButton(onClick = { Accounts.requestSync(app) }, enabled = !busy) { Text(tr(R.string.sync)) }
-                            Button(onClick = {
-                                try {
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI))
-                                } catch (_: ActivityNotFoundException) {}
-                            }) { Text(tr(R.string.open_my_contacts)) }
-                        }
-                    }
-                }
+                SyncCard(status, busy, now, onSync = { Accounts.requestSync(app) }, onFailures = onFailures, onSignIn = onSignIn)
 
                 SectionHeader(tr(R.string.address_books))
                 if (books.isEmpty()) {
@@ -200,6 +165,67 @@ fun MainScreen(app: ContactsApp, onSettings: () -> Unit) {
                     modifier = Modifier.padding(16.dp),
                 )
                 Spacer(Modifier.height(24.dp))
+            }
+        }
+    }
+}
+
+/** État de la synchro : dernier passage, contacts en échec, et l'action utile maintenant. */
+@Composable
+fun SyncCard(status: SyncStatus, busy: Boolean, now: Long, onSync: () -> Unit, onFailures: () -> Unit, onSignIn: () -> Unit) {
+    val context = LocalContext.current
+    Card(
+        Modifier.padding(16.dp).fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = if (status.error != null) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    when { busy -> Icons.Outlined.Sync; status.error != null -> Icons.Outlined.CloudOff; else -> Icons.Outlined.CloudDone },
+                    null,
+                )
+                Spacer(Modifier.size(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        when {
+                            busy -> tr(R.string.syncing)
+                            status.error != null -> status.error!!
+                            status.lastSuccess != null -> tr(R.string.synced) + since(status.lastSuccess!!, now)
+                            else -> tr(R.string.not_synced_yet)
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    val detail = listOfNotNull(
+                        status.contacts?.let { trn(R.plurals.x_contact_on_the_phone, it, it) },
+                        status.lastChanges,
+                    ).joinToString(" · ")
+                    if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (status.failures.isNotEmpty()) Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp).clip(MaterialTheme.shapes.small)
+                    .clickable(onClickLabel = tr(R.string.contacts_not_synced), role = Role.Button, onClick = onFailures).heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.SyncProblem, null, tint = MaterialTheme.colorScheme.error)
+                Spacer(Modifier.size(12.dp))
+                Text(trn(R.plurals.x_contacts_not_synced, status.failures.size, status.failures.size), Modifier.weight(1f))
+                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null)
+            }
+            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 12.dp))
+            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (status.signInNeeded) Button(onClick = onSignIn, enabled = !busy) { Text(tr(R.string.sign_in_again)) }
+                else FilledTonalButton(onClick = onSync, enabled = !busy) { Text(tr(R.string.sync)) }
+                // Une seule action mise en avant : se reconnecter, quand il le faut.
+                val open = {
+                    try {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI))
+                    } catch (_: ActivityNotFoundException) {}
+                }
+                if (status.signInNeeded) TextButton(onClick = open) { Text(tr(R.string.open_my_contacts)) }
+                else Button(onClick = open) { Text(tr(R.string.open_my_contacts)) }
             }
         }
     }

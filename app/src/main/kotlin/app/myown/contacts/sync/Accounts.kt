@@ -21,27 +21,39 @@ const val AUTHORITY = ContactsContract.AUTHORITY
  * d'application reste dans l'[app.myown.core.android.auth.AccountStore] chiffré de l'appli.
  */
 object Accounts {
-    /** Synchro périodique (le serveur ne pousse rien) ; une modification sur le téléphone part tout de suite. */
-    private const val PERIOD_SECONDS = 2L * 60 * 60
-
     fun current(context: Context): Account? = AccountManager.get(context).getAccountsByType(ACCOUNT_TYPE).firstOrNull()
 
-    /** Crée le compte (un seul) au nom donné et active la synchro automatique. */
-    fun ensure(context: Context, name: String): Account {
+    /** Crée le compte (un seul) au nom donné et active la synchro automatique, à la fréquence donnée. */
+    fun ensure(context: Context, name: String, frequency: SyncFrequency): Account {
         val am = AccountManager.get(context)
         val existing = am.getAccountsByType(ACCOUNT_TYPE)
-        existing.firstOrNull { it.name == name }?.let { configure(it); return it }
+        existing.firstOrNull { it.name == name }?.let { configure(it, frequency); return it }
         existing.forEach { am.removeAccountExplicitly(it) }
         val account = Account(name, ACCOUNT_TYPE)
         am.addAccountExplicitly(account, null, null)
-        configure(account)
+        configure(account, frequency)
         return account
     }
 
-    private fun configure(account: Account) {
+    private fun configure(account: Account, frequency: SyncFrequency) {
         ContentResolver.setIsSyncable(account, AUTHORITY, 1)
         ContentResolver.setSyncAutomatically(account, AUTHORITY, true)
-        ContentResolver.addPeriodicSync(account, AUTHORITY, Bundle.EMPTY, PERIOD_SECONDS)
+        applyFrequency(account, frequency)
+    }
+
+    /** Applique un nouveau choix au compte, s'il existe déjà. */
+    fun setFrequency(context: Context, frequency: SyncFrequency) {
+        current(context)?.let { applyFrequency(it, frequency) }
+    }
+
+    /**
+     * Synchro périodique (le serveur ne pousse rien). Planifier à nouveau remplace la période précédente.
+     * En manuel, une modification faite sur le téléphone part quand même tout de suite.
+     */
+    private fun applyFrequency(account: Account, frequency: SyncFrequency) {
+        val period = frequency.periodSeconds
+        if (period == null) ContentResolver.removePeriodicSync(account, AUTHORITY, Bundle.EMPTY)
+        else ContentResolver.addPeriodicSync(account, AUTHORITY, Bundle.EMPTY, period)
     }
 
     /** Retire le compte : Android efface alors tous ses contacts du téléphone (rien n'est supprimé sur Nextcloud). */

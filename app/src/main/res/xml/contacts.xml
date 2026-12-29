@@ -39,6 +39,27 @@
         <DataKind kind="note" maxOccurs="1" />
         <DataKind kind="event" dateWithTime="false">
             <Type type="birthday" maxOccurs="1" yearOptional="true" />
+            <Type type="anniversary" maxOccurs="1" yearOptional="true" />
+            <Type type="other" yearOptional="true" />
+            <Type type="custom" yearOptional="true" />
         </DataKind>
+        <DataKind kind="relationship">
+            <Type type="spouse" />
+            <Type type="partner" />
+            <Type type="domestic_partner" />
+            <Type type="child" />
+            <Type type="father" />
+            <Type type="mother" />
+            <Type type="parent" />
+            <Type type="brother" />
+            <Type type="sister" />
+            <Type type="relative" />
+            <Type type="friend" />
+            <Type type="assistant" />
+            <Type type="manager" />
+            <Type type="referred_by" />
+            <Type type="custom" />
+        </DataKind>
+        <DataKind kind="group_membership" maxOccurs="1" />
     </EditSchema>
 </ContactsAccountType>
