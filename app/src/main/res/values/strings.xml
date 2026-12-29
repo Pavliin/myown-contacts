@@ -55,4 +55,25 @@
     <string name="changes_on_the_phone_are_sent_right_away">How often the app checks the server. A change made on the phone is always sent right away.</string>
     <string name="every_hour">Every hour</string>
     <string name="every_x_hours">Every %1$s hours</string>
+    <string name="failure_forbidden">The server does not allow this change</string>
+    <string name="failure_too_large">Too large for the server, often because of the photo</string>
+    <string name="failure_storage_full">No space left on the server</string>
+    <string name="failure_refused">The server refused this contact (%1$s)</string>
+    <string name="failure_server">The server failed on this contact (%1$s)</string>
+    <string name="failure_phone">The phone\'s address book did not accept it</string>
+    <string name="failure_unreadable">This contact is damaged on the server</string>
+    <string name="not_synced">Not synced</string>
+    <string name="to_the_server">To the server</string>
+    <string name="to_the_phone">To the phone</string>
+    <string name="contacts_not_synced">Contacts not synced</string>
+    <string name="each_sync_tries_them_again">Each sync tries again. Changes made on the phone stay there in the meantime.</string>
+    <string name="everything_is_synced">Everything is synced</string>
+    <string name="sign_in_again">Sign in again</string>
+    <string name="sign_in_problems">Sign-in problems</string>
+    <string name="contacts_are_no_longer_synced">Contacts are no longer synced</string>
+    <string name="access_was_revoked_tap_to_sign_in_again">The server refused access. Tap to sign in again.</string>
+    <plurals name="x_contacts_not_synced">
+        <item quantity="one">%1$s contact not synced</item>
+        <item quantity="other">%1$s contacts not synced</item>
+    </plurals>
 </resources>

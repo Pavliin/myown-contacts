@@ -58,4 +58,26 @@
     <string name="changes_on_the_phone_are_sent_right_away">À quel rythme l\'appli interroge le serveur. Une modification faite sur le téléphone part toujours tout de suite.</string>
     <string name="every_hour">Toutes les heures</string>
     <string name="every_x_hours">Toutes les %1$s heures</string>
+    <string name="failure_forbidden">Le serveur n\'autorise pas cette modification</string>
+    <string name="failure_too_large">Trop lourd pour le serveur, souvent à cause de la photo</string>
+    <string name="failure_storage_full">Plus d\'espace libre sur le serveur</string>
+    <string name="failure_refused">Le serveur a refusé ce contact (%1$s)</string>
+    <string name="failure_server">Le serveur a échoué sur ce contact (%1$s)</string>
+    <string name="failure_phone">Le carnet d\'adresses du téléphone ne l\'a pas accepté</string>
+    <string name="failure_unreadable">La fiche est abîmée sur le serveur</string>
+    <string name="not_synced">Non synchronisé</string>
+    <string name="to_the_server">Vers le serveur</string>
+    <string name="to_the_phone">Vers le téléphone</string>
+    <string name="contacts_not_synced">Contacts non synchronisés</string>
+    <string name="each_sync_tries_them_again">Chaque synchro les réessaie. En attendant, les modifications faites sur le téléphone y restent.</string>
+    <string name="everything_is_synced">Tout est synchronisé</string>
+    <string name="sign_in_again">Se reconnecter</string>
+    <string name="sign_in_problems">Problèmes de connexion</string>
+    <string name="contacts_are_no_longer_synced">Les contacts ne sont plus synchronisés</string>
+    <string name="access_was_revoked_tap_to_sign_in_again">Le serveur a refusé l\'accès. Touchez pour vous reconnecter.</string>
+    <plurals name="x_contacts_not_synced">
+        <item quantity="one">%1$s contact non synchronisé</item>
+        <item quantity="many">%1$s contacts non synchronisés</item>
+        <item quantity="other">%1$s contacts non synchronisés</item>
+    </plurals>
 </resources>

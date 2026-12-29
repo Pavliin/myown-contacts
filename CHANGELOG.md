@@ -5,11 +5,19 @@ La section « Non publié » sert de notes de version : `scripts/release.sh` la 
 
 ## [Non publié]
 
-- Fréquence de synchro au choix dans les réglages : 1 h, 2 h, 6 h, 24 h ou manuel seulement.
+- Une fiche en erreur n'arrête plus les autres : l'appli montre les contacts non synchronisés et pourquoi.
+- Accès refusé : une notification prévient, et « Se reconnecter » ne retire rien du téléphone.
+- Décocher un carnet envoie d'abord ses modifications en attente.
+- Les grandes photos arrivent sur le téléphone, réduites ; l'original reste sur le serveur.
+- Fréquence de synchro au choix : 1 h, 2 h, 6 h, 24 h ou manuel.
 
 <!-- en -->
 
-- Sync frequency can be chosen in settings: 1 h, 2 h, 6 h, 24 h or manual only.
+- One failing contact no longer stops the others: the app lists contacts not synced and why.
+- Access refused: a notification tells you, and "Sign in again" removes nothing from the phone.
+- Unticking an address book first sends its pending changes.
+- Large photos reach the phone, reduced; the original stays on the server.
+- Sync frequency: 1 h, 2 h, 6 h, 24 h or manual.
 
 ## [0.2.0] - 2026-12-18
 

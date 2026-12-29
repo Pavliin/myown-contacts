@@ -44,7 +44,7 @@ jobs:
           MYOWN_KEYSTORE_PASSWORD: ${{ secrets.MYOWN_KEYSTORE_PASSWORD }}
           MYOWN_KEY_ALIAS: ${{ secrets.MYOWN_KEY_ALIAS }}
           MYOWN_KEY_PASSWORD: ${{ secrets.MYOWN_KEY_PASSWORD }}
-        run: ./gradlew :app:testReleaseUnitTest :app:assembleRelease :app:bundleRelease
+        run: ./gradlew :app:testDebugUnitTest :app:assembleRelease :app:bundleRelease
       - name: Fichiers de la release
         run: |
           mkdir dist
