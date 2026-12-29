@@ -11,6 +11,7 @@
     <string name="synced">"Synchronisé "</string>
     <string name="not_synced_yet">Pas encore synchronisé</string>
     <string name="sync">Synchroniser</string>
+    <string name="syncing">Synchronisation…</string>
     <string name="open_my_contacts">Ouvrir mes contacts</string>
     <string name="address_books">Carnets d\'adresses</string>
     <string name="looking_for_your_address_books">Recherche de vos carnets…</string>
