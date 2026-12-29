@@ -44,6 +44,8 @@ s'affichent et se modifient dans les applis Contacts qui les prennent en charge 
 |---|---|
 | Nextcloud | Utilisée au quotidien (Nextcloud 35). Connexion dans le navigateur, carnets partagés. |
 | Radicale | Testée (3.9) : connexion, création du carnet, synchro dans les deux sens. |
+| Baïkal | Testée (0.10.1), adresse `https://serveur/dav.php/` : connexion, création, modification et suppression dans les deux sens. |
+| SOGo | Testée (5.12), adresse `https://serveur/SOGo/dav/` : connexion, création, modification et suppression dans les deux sens. |
 | Autre serveur CardDAV | Devrait fonctionner s'il suit les RFC (découverte RFC 6764, `sync-collection`, `addressbook-multiget`). Retours bienvenus dans les *issues*. |
 
 ## Fonctionnement
@@ -81,6 +83,9 @@ Les tests simulent le serveur et le téléphone : `./gradlew :app:testDebugUnitT
 d'adresses demandent un émulateur ou un téléphone branché : `./gradlew :app:connectedDebugAndroidTest`
 (la CI les lance dans un émulateur).
 
+Pour essayer un vrai serveur, avec un compte jetable : renseigner `MYOWN_CARDDAV_URL`, `MYOWN_CARDDAV_USER` et
+`MYOWN_CARDDAV_PASSWORD`, puis `./gradlew :app:testDebugUnitTest --tests '*RealServerTest'`.
+
 L'APK de release est pour l'instant signé avec la clé de débogage : il s'installe tel quel, mais
 une vraie clé de publication sera nécessaire avant toute diffusion.
 
@@ -101,6 +106,7 @@ Google ou de la carte SIM ne sont ni lus ni envoyés.
 - Préparer une version : `scripts/release.sh X.Y.Z`, puis `git push origin master vX.Y.Z`.
 - Cloner avec la bibliothèque commune : `git clone --recurse-submodules` (sous-module `core/`, figé
   sur un commit). Un clone voisin `../myown-android-core`, s'il existe, est utilisé à sa place.
+- Réponses aux formulaires de Google : [docs/play-console.md](docs/play-console.md).
 - [Politique de confidentialité](https://github.com/Pavliin/myown-android-core/blob/master/CONFIDENTIALITE.md) :
   aucune donnée collectée.
 
