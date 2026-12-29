@@ -5,6 +5,8 @@ La section « Non publié » sert de notes de version : `scripts/release.sh` la 
 
 ## [Non publié]
 
+## [0.3.0] - 2026-12-29
+
 - Groupes, dates (mariage…) et relations synchronisés dans les deux sens.
 - Une fiche en erreur n'arrête plus les autres : l'appli montre les contacts non synchronisés et pourquoi.
 - Accès refusé : une notification prévient, et « Se reconnecter » ne retire rien du téléphone.

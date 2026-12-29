@@ -1,0 +1,6 @@
+- Groups, dates (anniversary…) and relationships sync both ways.
+- One failing contact no longer stops the others: the app lists contacts not synced and why.
+- Access refused: a notification tells you, and "Sign in again" removes nothing from the phone.
+- Unticking an address book first sends its changes.
+- Large photos arrive reduced; the original stays on the server.
+- Sync frequency can be chosen.
